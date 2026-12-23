@@ -358,6 +358,12 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon": {"auto", "pentest", "worker"},
+	// Synthesis skills (pure guidance, no MCP): turn scattered findings into an
+	// attack path (slot model + gap intents + handoff), then into a reusable,
+	// reproducible proof package. chain-synth also guides planners that judge
+	// convergence; weaponize is what reporter/retester need to shape proof.
+	"chain-synth": {"planner", "mainagent", "worker", "auto", "pentest"},
+	"weaponize":   {"worker", "auto", "pentest", "reporter", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
