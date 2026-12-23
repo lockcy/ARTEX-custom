@@ -20,15 +20,33 @@
    - 原生点击：Linux 走 `xdotool`（需要 X 显示）；
    - 等价命令：Linux 输出 `curl`，Windows 输出 `curl.exe`；
    - UA：`user_agent` 默认留空，按平台自动选，避免 UA 与 `navigator.platform` 不一致。
-6. 新增 `start-mcp.sh` / `start-probe.sh`：没有显示环境且装了 `xvfb-run` 时自动套虚拟屏。
+6. 新增 `start-mcp.sh` / `start-probe.sh`：没有显示环境时，`start-mcp.sh` 起常驻 Xvfb（槽位守护进程比 MCP 进程活得久，不能用 `xvfb-run`），`start-probe.sh` 用 `xvfb-run`。
+   `DISPLAY` 指向的 X 服务器已退出时也按无显示处理，退回 headless。
+   patchright 的 `channel=chrome` 在 Linux 上找不到 Google Chrome 时，改用系统 Chromium（`executable_path`）。
 7. `cmd/probe.py` 的本地页 URL 改用 `Path.as_uri()`（Linux 上原写法会多一个斜杠）。
 8. 文档（README / SKILL / references）补 Linux 安装与行为说明；新增 `tests/test_platform_compat.py`。
 
-`pytest`：257 passed（macOS 上跑，Linux 分支用 monkeypatch 模拟）。
+9. 修复上游 bug：`browser_find` 提不出 chrome 引擎快照行（`- [1] ...`）里的 ref。
+
+`pytest`：261 passed（macOS 与 Linux 容器各跑一遍）。
+
+## Linux 端到端验证（2026-12-23）
+
+环境：Debian trixie 容器（arm64，colima），Chromium 156，Python 3.11，以 root 运行，`--shm-size=512m`。
+
+| 项目 | 结果 |
+|---|---|
+| `cmd/probe.py --headless`（chrome 引擎，9 步） | 全部通过 |
+| `./start-probe.sh`（Xvfb 有界面） | 全部通过 |
+| MCP stdio 冒烟（cdp / patchright 引擎）：初始化、48 个工具、导航、输入点击、抓包与默认脱敏、`browser_http_request`、截图、实时画面 token、关闭 | 全部通过 |
+| MCP stdio 冒烟（chrome 引擎） | 除 `live_view` 外全部通过（该引擎按设计不支持 live_view） |
+| 同一容器连续两次会话（复用槽位守护进程） | 通过 |
+| Xvfb 被杀后继续用旧守护进程 / 完全没有 Xvfb | 通过（自动退回 headless） |
+
+未覆盖：x86_64 + Google Chrome、非 root 用户运行（Chrome 沙箱）、真实外网站点与 Cloudflare 挑战、在 ARTEX 容器里注册为 MCP 后由 agent 调用。
 
 ## 使用前提
 
 - 这是一个 MCP 服务器（`mcp_server.py`），不是纯文档技能。放进 `skills/` 只会让技能说明可见；要真正可用，还要安装 `requirements.txt` 里的依赖、提供 Chrome，并在 ARTEX 里注册 `browser-ctl` MCP。
 - Linux / Docker：需要装 Chrome 或 Chromium；要有界面模式再装 `xvfb`，要原生点击再装 `xdotool`。安装命令见 README「安装」。
-- 还没有在真实 Linux 机器或 ARTEX 容器里跑过端到端自检（`start-probe.sh`）。
 - 只用于已授权目标。

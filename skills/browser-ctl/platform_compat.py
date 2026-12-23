@@ -4,7 +4,7 @@
 - 找 Chrome：Windows 常见安装路径 + Linux 包管理器路径 + `PATH` 里的可执行名。
 - Linux 容器参数：`--disable-dev-shm-usage`；root 运行时加 `--no-sandbox`。
 - 无显示环境（Linux 没有 DISPLAY/WAYLAND_DISPLAY）：有界面内核起不来，自动退回 headless，
-  或者用 `start-mcp.sh` 经 xvfb-run 起一个虚拟屏。
+  或者用 `start-mcp.sh` 起一个常驻 Xvfb 虚拟屏。
 - 后台拉起子进程、原生鼠标点击、等价 curl 命令名。
 """
 from __future__ import annotations
@@ -111,11 +111,31 @@ def container_chrome_args() -> List[str]:
     return args
 
 
+def _x_display_alive(display: str) -> bool:
+    """本地 X 显示（:N / unix:N）要有 /tmp/.X11-unix/XN 套接字；远程显示（host:N）不检查。"""
+    display = str(display or "").strip()
+    if not display:
+        return False
+    host, _, rest = display.rpartition(":")
+    if host not in ("", "unix"):
+        return True
+    number = rest.split(".", 1)[0]
+    if not number.isdigit():
+        return True
+    return os.path.exists(f"/tmp/.X11-unix/X{number}")
+
+
 def has_display() -> bool:
-    """Windows/macOS 视为有桌面；Linux 看 DISPLAY / WAYLAND_DISPLAY。"""
+    """Windows/macOS 视为有桌面；Linux 看 WAYLAND_DISPLAY，或 DISPLAY 指向的 X 服务器还活着。
+
+    DISPLAY 还在但 Xvfb 已退出（例如槽位守护进程活得比 xvfb-run 久）时视为没有显示，
+    让引擎退回 headless，而不是去连一个已经不存在的 X 服务器然后崩掉。
+    """
     if not IS_LINUX:
         return True
-    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    if os.environ.get("WAYLAND_DISPLAY"):
+        return True
+    return _x_display_alive(os.environ.get("DISPLAY", ""))
 
 
 def effective_headless(requested: bool, log=None) -> bool:
@@ -123,8 +143,8 @@ def effective_headless(requested: bool, log=None) -> bool:
     if requested or has_display():
         return bool(requested)
     if log:
-        log("没有 DISPLAY/WAYLAND_DISPLAY：有界面模式起不来，退回 headless。"
-            "要有界面（过 Cloudflare 更稳）请用 start-mcp.sh（自动套 xvfb-run）或自行设置 DISPLAY。")
+        log("没有可用的显示（DISPLAY/WAYLAND_DISPLAY 未设置，或 X 服务器已退出）：有界面模式起不来，退回 headless。"
+            "要有界面（过 Cloudflare 更稳）请用 start-mcp.sh（自动起常驻 Xvfb）或自行设置 DISPLAY。")
     return True
 
 
@@ -182,3 +202,19 @@ def stderr_log(message: str) -> None:
         sys.stderr.flush()
     except Exception:  # noqa: BLE001
         pass
+
+
+GOOGLE_CHROME_LINUX = "/opt/google/chrome/chrome"
+
+
+def patchright_executable(channel: str, explicit: str = "") -> str:
+    """patchright 的 channel=chrome 只认 Google Chrome 的固定安装位置。
+
+    Linux 上常见的是 Debian/Ubuntu 的 chromium（arm64 也没有 Google Chrome 包），
+    这时返回系统 Chromium 路径，让引擎改用 executable_path 启动；其它情况返回空串（沿用 channel）。
+    """
+    if not IS_LINUX or str(channel or "").strip().lower() != "chrome":
+        return ""
+    if os.path.isfile(GOOGLE_CHROME_LINUX):
+        return ""
+    return find_chrome(explicit)

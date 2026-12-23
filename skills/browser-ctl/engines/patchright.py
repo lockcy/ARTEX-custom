@@ -189,6 +189,12 @@ def _ensure():
         }
         if proxy:
             kwargs["proxy"] = {"server": proxy}
+        exe = pc.patchright_executable(channel, str(cfg.get("chrome_path") or ""))
+        if exe:
+            # Linux 没装 Google Chrome（如 arm64 / 只有 chromium 包）：改用系统 Chromium
+            kwargs.pop("channel", None)
+            kwargs["executable_path"] = exe
+            pc.stderr_log(f"patchright：未找到 {pc.GOOGLE_CHROME_LINUX}，改用 {exe}")
         ctx = pw.chromium.launch_persistent_context(**kwargs)
         _STATE.update({"pw": pw, "browser": None, "ctx": ctx, "profile": profile,
                        "pages": {}, "cdp": {}, "launched_at": time.time(),

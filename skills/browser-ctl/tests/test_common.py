@@ -96,3 +96,11 @@ def test_evidence_name_does_not_collide_within_same_second():
 def test_sha16_is_stable_and_short():
     assert common.sha16({"a": 1, "b": 2}) == common.sha16({"b": 2, "a": 1})
     assert len(common.sha16("abc")) == 16
+
+
+def test_find_matches_extracts_refs_from_dash_prefixed_lines():
+    """chrome 引擎的快照行是 "- [1] textbox ..."，ref 也要能提出来。"""
+    snap = "- [1] textbox \"query\" #q\n- [2] button Go #go type=submit\n[e3] link Home"
+    out = common.find_matches(snap, text="go")
+    assert out["refs"] == ["2"]
+    assert common.find_matches(snap, text="home")["refs"] == ["e3"]

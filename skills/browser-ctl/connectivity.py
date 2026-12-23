@@ -60,7 +60,7 @@ def check_chrome(cfg: Dict) -> CheckResult:
         return ("chrome", False, f"配置的 chrome_path 不存在：{explicit}")
     path = pc.find_chrome()
     if path:
-        extra = "" if pc.has_display() else "；无显示环境，有界面模式需 xvfb-run（start-mcp.sh）"
+        extra = "" if pc.has_display() else "；无显示环境，有界面模式需 Xvfb（start-mcp.sh 会自动起）"
         return ("chrome", True, f"{path}（直接驱动系统 Chrome，无需下载内核）{extra}")
     hint = ("安装 google-chrome-stable 或 chromium" if pc.IS_LINUX else "安装 Chrome 或 Edge")
     return ("chrome", False, f"本机没有 Chrome/Chromium；{hint}，或在 config.json 填 chrome_path")
@@ -108,9 +108,9 @@ def check_dirs(cfg: Dict) -> CheckResult:
 def check_config_sanity(cfg: Dict) -> CheckResult:
     notes = []
     if cfg.get("headless"):
-        ua = str(cfg.get("user_agent") or "")
-        if "HeadlessChrome" in ua or not ua:
-            notes.append("headless 且 UA 未覆写 → 指纹会被识别")
+        ua = str(cfg.get("user_agent") or "")  # 留空 = 按平台自动选 UA，不算未覆写
+        if "HeadlessChrome" in ua:
+            notes.append("headless 且 UA 含 HeadlessChrome → 指纹会被识别")
     if not cfg.get("offscreen", True) and not cfg.get("headless"):
         notes.append("有界面且未屏外 → 会闪窗口")
     if not cfg.get("block_hosts"):

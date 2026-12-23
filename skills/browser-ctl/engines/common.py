@@ -148,7 +148,8 @@ def find_matches(snapshot_text: str, text: str = "", regex: str = "",
     refs: List[str] = []
     matches: List[Dict[str, str]] = []
     for line in hits[:60]:
-        matched = re.match(r"^\[([^\]]+)\]", line)
+        # patchright/cdp 快照行以 "[e1]" 开头；chrome(DrissionPage) 引擎以 "- [1]" 开头
+        matched = re.match(r"^\s*(?:-\s*)?\[([^\]]+)\]", line)
         ref = matched.group(1) if matched else ""
         refs.append(ref)
         matches.append({"ref": ref, "line": line})

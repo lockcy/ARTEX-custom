@@ -89,9 +89,10 @@ python cmd\probe.py
 
 ### Linux 说明
 
+- **patchright 引擎**：`patchright_channel=chrome` 只认 `/opt/google/chrome/chrome`；没装 Google Chrome（如 arm64 只有 chromium 包）时自动改用系统 Chromium。
 - **找 Chrome**：`config.chrome_path` → 环境变量 `CHROME_PATH` → `/usr/bin/google-chrome(-stable)`、`/opt/google/chrome/chrome`、`/usr/bin/chromium(-browser)`、`/snap/bin/chromium` → `PATH` 里的同名命令。
 - **容器参数**：Linux 上自动加 `--disable-dev-shm-usage`；以 root 运行（Docker 常见）时自动加 `--no-sandbox`，也可设 `ARTEX_CHROME_NO_SANDBOX=1` 强制。
-- **没有显示器**：有界面内核（过 Cloudflare 更稳）需要 X 显示。`start-mcp.sh` / `start-probe.sh` 在没有 `DISPLAY` 且装了 `xvfb-run` 时自动套一层虚拟屏；没装 `xvfb-run` 时三个引擎都会自动退回 headless，并在 stderr 说明原因。设 `ARTEX_NO_XVFB=1` 可禁用自动套虚拟屏。
+- **没有显示器**：有界面内核（过 Cloudflare 更稳）需要 X 显示。`start-mcp.sh` 在没有 `DISPLAY` 且装了 `Xvfb` 时起一个常驻虚拟屏（默认 `:99`，`ARTEX_XVFB_DISPLAY` 可改，`ARTEX_NO_XVFB=1` 可禁用），供之后的会话和槽位守护进程共用；`start-probe.sh` 用 `xvfb-run`（自检跑完即退）。没有 Xvfb、或 `DISPLAY` 指向的 X 服务器已经退出时，三个引擎都会自动退回 headless，并在 stderr 说明原因。
 - **UA**：`user_agent` 留空时按平台自动选（Linux 用 `X11; Linux x86_64`），避免 UA 和 `navigator.platform` 对不上。
 - **原生点击**（`browser_turnstile click_native`）：Linux 走 `xdotool`，需要 X 显示（Xvfb 也可）；headless 下不可用，用 CDP 点击。
 - **屏外窗口**：Windows 用 user32 把窗口挪到屏外；Linux 没有这一步，有界面模式建议跑在 Xvfb 虚拟屏里。
@@ -338,7 +339,7 @@ skills/recon/browser-ctl/
 ├── cmd/cdp_native.py      # 零依赖 CDP 单文件兜底（不装 Playwright）
 ├── cmd/open_debug_chrome.py # 起带调试端口的真实有头 Chrome
 ├── references/            # tools / refs-and-locator / storage-state / network-capture
-├── tests/                 # 257 个纯逻辑单测，不触浏览器不触网、不拉起守护进程
+├── tests/                 # 261 个纯逻辑单测，不触浏览器不触网、不拉起守护进程
 ├── config.example.json
 ├── requirements.txt
 ├── conftest.py

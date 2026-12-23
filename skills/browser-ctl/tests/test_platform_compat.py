@@ -56,8 +56,9 @@ def test_effective_headless_without_display(monkeypatch):
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
     notes = []
     assert pc.effective_headless(False, log=notes.append) is True
-    assert notes and "xvfb-run" in notes[0]
+    assert notes and "Xvfb" in notes[0]
     monkeypatch.setenv("DISPLAY", ":99")
+    monkeypatch.setattr(pc, "_x_display_alive", lambda d: True)
     assert pc.effective_headless(False) is False
     assert pc.effective_headless(True) is True
 
@@ -108,3 +109,39 @@ def test_as_curl_uses_platform_curl(monkeypatch):
 
     monkeypatch.setattr(pc, "IS_WINDOWS", False)
     assert protocol_http.as_curl("GET", "https://a.test/").startswith("curl -i -X GET")
+
+
+def test_patchright_executable_falls_back_to_chromium(monkeypatch, tmp_path):
+    _as_linux(monkeypatch)
+    chromium = tmp_path / "chromium"
+    chromium.write_text("x")
+    monkeypatch.setattr(pc, "GOOGLE_CHROME_LINUX", str(tmp_path / "no-google-chrome"))
+    monkeypatch.setattr(pc, "chrome_candidates", lambda: [str(chromium)])
+    monkeypatch.setenv("CHROME_PATH", "")
+    assert pc.patchright_executable("chrome") == str(chromium)
+    assert pc.patchright_executable("chromium") == ""
+    google = tmp_path / "google-chrome"
+    google.write_text("x")
+    monkeypatch.setattr(pc, "GOOGLE_CHROME_LINUX", str(google))
+    assert pc.patchright_executable("chrome") == ""
+
+
+def test_patchright_executable_noop_off_linux(monkeypatch):
+    monkeypatch.setattr(pc, "IS_LINUX", False)
+    assert pc.patchright_executable("chrome") == ""
+
+
+def test_dead_x_display_counts_as_no_display(monkeypatch, tmp_path):
+    _as_linux(monkeypatch)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    monkeypatch.setenv("DISPLAY", ":987")
+    real_exists = pc.os.path.exists
+    monkeypatch.setattr(pc.os.path, "exists",
+                        lambda p: False if p == "/tmp/.X11-unix/X987" else real_exists(p))
+    assert pc.has_display() is False
+    assert pc.effective_headless(False) is True
+    monkeypatch.setattr(pc.os.path, "exists",
+                        lambda p: True if p == "/tmp/.X11-unix/X987" else real_exists(p))
+    assert pc.has_display() is True
+    monkeypatch.setenv("DISPLAY", "remotehost:0")
+    assert pc.has_display() is True
