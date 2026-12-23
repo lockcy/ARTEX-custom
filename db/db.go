@@ -358,6 +358,26 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon": {"auto", "pentest", "worker"},
+	// Discipline guardrail skills (pure guidance, no MCP). They constrain rather
+	// than attack: scope/destructiveness self-check, evidence gate, exploitation
+	// loop discipline. Bound broadly to the agents that fire requests or file
+	// findings so the guardrails are always in context.
+	"scope-check":  {"planner", "mainagent", "worker", "auto", "pentest"},
+	"finding-gate": {"mainagent", "worker", "auto", "pentest", "retester"},
+	"proof-first":  {"worker", "auto", "pentest", "retester"},
+	// Synthesis skills: turn scattered findings into an attack path (slot model +
+	// gap intents + handoff), then into a reusable, reproducible proof package.
+	"chain-synth": {"planner", "mainagent", "worker", "auto", "pentest"},
+	"weaponize":   {"worker", "auto", "pentest", "reporter", "retester"},
+	// Offensive hunt skills: per-class enumeration playbooks. Read-first and defer
+	// to scope-check / finding-gate, so they ship alongside those guardrails.
+	// cred-hunt additionally carries a read-only hard constraint: leaked keys are
+	// validated only via read-only auth endpoints, never billable/generative calls.
+	"idor-hunt":      {"worker", "auto", "pentest", "retester"},
+	"hidden-surface": {"mainagent", "worker", "auto", "pentest"},
+	"auth-bypass":    {"mainagent", "worker", "auto", "pentest"},
+	"business-logic": {"mainagent", "worker", "auto", "pentest"},
+	"cred-hunt":      {"mainagent", "worker", "auto", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
