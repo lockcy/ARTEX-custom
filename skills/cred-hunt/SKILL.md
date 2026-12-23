@@ -1,6 +1,6 @@
 ---
 name: cred-hunt
-description: 服务端密钥与凭证泄露面：模型 provider key（sk-/AKIA/ASIA）、base_url 接口地址、云账号凭证、数据库/短信/支付凭据。含查找面、识别指纹、最小成本验证与计费影响证明。
+description: 服务端密钥与凭证泄露面：模型 provider key（sk-/AKIA/ASIA）、base_url 接口地址、云账号凭证、数据库/短信/支付凭据。含查找面、识别指纹、以及只读鉴权验证（只读探测确认 key 有效与权限范围，禁止生成/计费/写调用）。
 ---
 
 # 密钥与凭证泄露（AI 站点最高价值面之一）
