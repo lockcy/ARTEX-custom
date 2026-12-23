@@ -131,11 +131,9 @@ class SlotClient:
                 "--health-timeout-s", str(self.health_timeout_s)]
         kwargs: Dict[str, Any] = {"stdout": log_file, "stderr": log_file,
                                   "stdin": subprocess.DEVNULL, "close_fds": True}
-        if os.name == "nt":
-            kwargs["creationflags"] = (subprocess.DETACHED_PROCESS
-                                       | subprocess.CREATE_NEW_PROCESS_GROUP)
-        else:
-            kwargs["start_new_session"] = True
+        import platform_compat as pc
+
+        kwargs.update(pc.detached_popen_kwargs())
         try:
             subprocess.Popen(argv, **kwargs)
         except OSError as exc:

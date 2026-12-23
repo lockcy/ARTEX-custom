@@ -13,7 +13,6 @@ Turnstile 的 iframe 经常挂在 **closed shadow DOM** 里：`document.querySel
 """
 from __future__ import annotations
 
-import os
 import re
 import time
 from typing import Dict, List, Optional
@@ -402,22 +401,10 @@ def _turnstile_click_point(tab, frame: Dict) -> Dict:
 
 
 def native_click(x: float, y: float) -> Dict:
-    """Windows 原生鼠标点击：产生真实屏幕坐标，绕过 CDP 点击的坐标指纹。"""
-    if os.name != "nt":
-        return {"ok": False, "reason": "native_click 仅支持 Windows"}
-    try:
-        import ctypes
-        import time as _time
+    """系统级鼠标点击（真实屏幕坐标）：Windows 走 user32，Linux 走 xdotool。"""
+    import platform_compat as pc
 
-        user32 = ctypes.windll.user32
-        user32.SetCursorPos(int(round(x)), int(round(y)))
-        _time.sleep(0.03)
-        user32.mouse_event(0x0002, 0, 0, 0, 0)  # LEFTDOWN
-        _time.sleep(0.05)
-        user32.mouse_event(0x0004, 0, 0, 0, 0)  # LEFTUP
-    except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "reason": f"原生点击失败：{type(exc).__name__}: {exc}"}
-    return {"ok": True, "x": round(float(x), 1), "y": round(float(y), 1)}
+    return pc.native_click(x, y)
 
 
 def click_turnstile(tab) -> Dict:
@@ -457,7 +444,7 @@ def click_turnstile(tab) -> Dict:
 
 
 def native_click_turnstile(tab) -> Dict:
-    """用 Windows 原生鼠标点击可见 Turnstile iframe（真实 screenX/screenY）。"""
+    """用系统原生鼠标点击可见 Turnstile iframe（真实 screenX/screenY；Windows user32 / Linux xdotool）。"""
     cdp = cdp_turnstile(tab, force=True)
     frame = next((item for item in (cdp.get("frames") or []) if item.get("visible") is True), None)
     if frame is None:

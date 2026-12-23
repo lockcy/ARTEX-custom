@@ -21,6 +21,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 import challenge as ch
+import platform_compat as pc
 import live_view as lv
 import net_capture as nc
 from config import load_config, resolve_dir
@@ -170,7 +171,7 @@ def _ensure() -> C.CDP:
                         f"attach 失败：{debug_addr} 上没有可用的调试端口（{exc}）") from exc
         chrome = str(cfg.get("chrome_path") or "").strip() or C.find_chrome()
         proxy = str(cfg.get("cdp_proxy") or cfg.get("proxy") or "").strip()
-        headless = bool(cfg.get("cdp_headless", False))
+        headless = pc.effective_headless(bool(cfg.get("cdp_headless", False)), log=pc.stderr_log)
         proc, port, path = C.launch_chrome(
             chrome, profile, proxy=proxy, headless=headless,
             ignore_certificate_errors=bool(cfg.get("ignore_certificate_errors", True)),

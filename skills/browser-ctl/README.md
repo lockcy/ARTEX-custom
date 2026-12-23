@@ -45,7 +45,7 @@ mcp_server.py（stdio JSON-RPC）
 - 网络留痕：清单 + 单条全量（默认全部脱敏，需要原文显式 reveal=true），超限落 `evidence/`
 - 多标签页、后退刷新、窗口尺寸、媒体仿真、console 回读、dialog 处理
 - `storage_state` 导出/导入（cookies + localStorage + sessionStorage）
-- 协议模式 HTTP：curl_cffi 指纹降级、复用会话、批量复放、回等价 curl.exe
+- 协议模式 HTTP：curl_cffi 指纹降级、复用会话、批量复放、回等价 curl 命令（Windows 为 curl.exe）
 - `browser_status` / `browser_connectivity` 自诊断
 - `browser_turnstile`：CDP 穿透 **closed shadow DOM** 找 Turnstile iframe，识别 1x1 / `pointer-events:none` 隐藏态，只在可见时点击；`click` 自动激活 tab + 还原窗口，`click_native` 走 Windows 原生鼠标点击（真实 `screenX/screenY`）；返回 `grade=soft/interactive/hard`；不做自动 solver
 - `browser_live_view`：CDP screencast → `http://127.0.0.1:<port>/live.mjpg`，`<img>` 直接显示；配合 `browser_click_at` 发视口坐标，浏览器上始终只有一个 CDP 客户端
@@ -55,12 +55,30 @@ mcp_server.py（stdio JSON-RPC）
 
 ## 环境要求
 
-- Windows + 本机 Chrome（或 Edge）；**不需要** Node / npx / npm
-- Python 3.10+（命令 `python` 或 `py -3`；示例环境 3.13）
+- Linux 或 Windows + 本机 Chrome / Chromium（Windows 也可用 Edge）；**不需要** Node / npx / npm
+- Python 3.10+（Linux 用 `python3`，Windows 用 `python` 或 `py -3`）
 - 依赖见 `requirements.txt`：`DrissionPage==4.1.1.4`、`curl_cffi==0.17.0`、`psutil>=5.9.0`、`patchright==1.64.4`
 - patchright 用 `channel=chrome` 复用系统 Chrome，**不下载内核**；首次运行若报找不到浏览器，跑一次 `python -m patchright install chrome` 或把 `chrome_path` 指到本机 Chrome
 
 ## 安装
+
+Linux（Debian/Ubuntu，含 Docker 容器）：
+
+```bash
+# Chrome（或 apt-get install -y chromium）+ 虚拟屏 + 原生点击（后两项可选）
+apt-get install -y wget gnupg xvfb xdotool fonts-noto-cjk
+wget -qO- https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" \
+  > /etc/apt/sources.list.d/google-chrome.list
+apt-get update && apt-get install -y google-chrome-stable
+
+python3 -m pip install -r requirements.txt
+cp config.example.json config.json
+python3 -m pytest tests -q
+./start-probe.sh
+```
+
+Windows：
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -69,7 +87,17 @@ python -m pytest tests -q
 python cmd\probe.py
 ```
 
-`cmd/probe.py`（或双击 `start-probe.cmd`）跑 9 步端到端自检：起 Chrome → 导航 → ref 交互 → JS → 留痕 → 截图 → storage_state → 协议请求 → document-start 注入。**全程不触外网**（用本地临时页 + Chrome 自身的 DevTools 端点）。全通过再接进 ARTEX。
+### Linux 说明
+
+- **找 Chrome**：`config.chrome_path` → 环境变量 `CHROME_PATH` → `/usr/bin/google-chrome(-stable)`、`/opt/google/chrome/chrome`、`/usr/bin/chromium(-browser)`、`/snap/bin/chromium` → `PATH` 里的同名命令。
+- **容器参数**：Linux 上自动加 `--disable-dev-shm-usage`；以 root 运行（Docker 常见）时自动加 `--no-sandbox`，也可设 `ARTEX_CHROME_NO_SANDBOX=1` 强制。
+- **没有显示器**：有界面内核（过 Cloudflare 更稳）需要 X 显示。`start-mcp.sh` / `start-probe.sh` 在没有 `DISPLAY` 且装了 `xvfb-run` 时自动套一层虚拟屏；没装 `xvfb-run` 时三个引擎都会自动退回 headless，并在 stderr 说明原因。设 `ARTEX_NO_XVFB=1` 可禁用自动套虚拟屏。
+- **UA**：`user_agent` 留空时按平台自动选（Linux 用 `X11; Linux x86_64`），避免 UA 和 `navigator.platform` 对不上。
+- **原生点击**（`browser_turnstile click_native`）：Linux 走 `xdotool`，需要 X 显示（Xvfb 也可）；headless 下不可用，用 CDP 点击。
+- **屏外窗口**：Windows 用 user32 把窗口挪到屏外；Linux 没有这一步，有界面模式建议跑在 Xvfb 虚拟屏里。
+- **等价命令**：`curl` 字段在 Linux 上输出 `curl`，Windows 上输出 `curl.exe`。
+
+`cmd/probe.py`（Linux 用 `./start-probe.sh`，Windows 双击 `start-probe.cmd`）跑 9 步端到端自检：起 Chrome → 导航 → ref 交互 → JS → 留痕 → 截图 → storage_state → 协议请求 → document-start 注入。**全程不触外网**（用本地临时页 + Chrome 自身的 DevTools 端点）。全通过再接进 ARTEX。
 
 Turnstile 通过率实测（只检测 token/页面就绪，**不提交表单、不创建账号**）：
 
@@ -78,7 +106,7 @@ python cmd\turnstile_bench.py --url https://demo.turnstile.workers.dev/ --attemp
 python cmd\turnstile_bench.py --url https://accounts.example.test/sign-up --attempts 3 --mode native --persistent
 ```
 
-`--mode cdp` 用 CDP 点击，`--mode native` 用 Windows 原生鼠标点击；`--persistent` 复用稳定 profile，默认每轮新临时 profile。整页 `cloudflare_interstitial` 不会被当成可点击 widget，`page_ready` 单独记录。
+`--mode cdp` 用 CDP 点击，`--mode native` 用系统原生鼠标点击（Windows user32 / Linux xdotool）；`--persistent` 复用稳定 profile，默认每轮新临时 profile。整页 `cloudflare_interstitial` 不会被当成可点击 widget，`page_ready` 单独记录。
 
 ### 槽位：一槽位 = 一浏览器进程 = 一 profile = 一 IP
 
@@ -199,11 +227,11 @@ python cmd\cf_bench.py --scenario interactive --mode os
 | --- | --- |
 | `name` | `browser-ctl` |
 | `transport` | `stdio` |
-| `command` | `python`（或 `py`） |
+| `command` | `python3`（Windows：`python` 或 `py`）；Linux 也可直接用 `start-mcp.sh` |
 | `args` | `["<ARTEX_ROOT>/skills/browser-ctl/mcp_server.py"]` |
 | `enabled` | `true` |
 
-手动跑：`start-mcp.cmd`（可加 `--headless` / `--headed` / `--config=path` / `--proxy <url>`）。
+手动跑：Linux `./start-mcp.sh`，Windows `start-mcp.cmd`（都可加 `--headless` / `--headed` / `--config=path` / `--proxy <url>`）。
 
 ### 先源站、后前端（注册/登录优先）
 
@@ -310,12 +338,13 @@ skills/recon/browser-ctl/
 ├── cmd/cdp_native.py      # 零依赖 CDP 单文件兜底（不装 Playwright）
 ├── cmd/open_debug_chrome.py # 起带调试端口的真实有头 Chrome
 ├── references/            # tools / refs-and-locator / storage-state / network-capture
-├── tests/                 # 246 个纯逻辑单测，不触浏览器不触网、不拉起守护进程
+├── tests/                 # 257 个纯逻辑单测，不触浏览器不触网、不拉起守护进程
 ├── config.example.json
 ├── requirements.txt
 ├── conftest.py
-├── start-mcp.cmd
-├── start-probe.cmd
+├── platform_compat.py     # 平台差异：找 Chrome、容器参数、无显示退回 headless、原生点击
+├── start-mcp.cmd / start-mcp.sh
+├── start-probe.cmd / start-probe.sh
 └── SKILL.md
 ```
 

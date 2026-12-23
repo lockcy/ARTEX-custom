@@ -165,13 +165,15 @@ class ProtocolClient:
 def as_curl(method: str, url: str, headers: Optional[Dict] = None,
             data=None, cookies: Optional[Dict] = None, reveal: bool = False,
             body_file: str = "") -> str:
-    """回一条等价 curl.exe 命令，方便 agent 把结论交接给 PowerShell。
+    """回一条等价 curl 命令（Windows 为 curl.exe），方便 agent 交接给 shell 复放。
 
     默认脱敏（结论里不泄露 Cookie 原值）；`reveal=true` 给可执行的原文命令，
     用于武器化复放（weaponize 的"重放脚本"这一件）。
     大 body 由调用方落盘后传 `body_file`，命令用 `--data-binary '@<path>'`，不截断。
     """
-    parts = [f"curl.exe -i -X {str(method or 'GET').upper()} '{url}'"]
+    import platform_compat as pc
+
+    parts = [f"{pc.curl_command()} -i -X {str(method or 'GET').upper()} '{url}'"]
     for key, value in (headers or {}).items():
         parts.append(f"-H '{key}: {value if reveal else redact(str(key), value)}'")
     for key, value in (cookies or {}).items():

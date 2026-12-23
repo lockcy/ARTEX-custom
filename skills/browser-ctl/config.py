@@ -50,8 +50,8 @@ DEFAULTS: Dict[str, Any] = {
     # 最小化/隐藏会让 Chrome 停止出帧、截图超时，默认只挪到屏外
     "offscreen_minimize": False,
     "offscreen_hide": False,
-    "user_agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                   "(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"),
+    # 留空 = 按当前平台自动选 UA（platform_compat.default_user_agent），避免 UA 与 navigator.platform 不一致
+    "user_agent": "",
     "load_mode": "normal",
     "incognito": False,
     "mute": True,

@@ -9,13 +9,9 @@ from typing import Dict, List, Tuple
 
 CheckResult = Tuple[str, bool, str]
 
-DEFAULT_CHROME = [
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-]
+import platform_compat as pc
+
+DEFAULT_CHROME = pc.chrome_candidates()
 
 
 def _tcp_open(host: str, port: int, timeout: float = 2.0) -> bool:
@@ -62,10 +58,12 @@ def check_chrome(cfg: Dict) -> CheckResult:
         if os.path.isfile(explicit):
             return ("chrome", True, f"配置指定 {explicit}")
         return ("chrome", False, f"配置的 chrome_path 不存在：{explicit}")
-    for path in DEFAULT_CHROME:
-        if os.path.isfile(path):
-            return ("chrome", True, f"{path}（DrissionPage 直接驱动，无需下载内核）")
-    return ("chrome", False, "本机没有 Chrome/Edge；安装 Chrome 或 Edge 即可")
+    path = pc.find_chrome()
+    if path:
+        extra = "" if pc.has_display() else "；无显示环境，有界面模式需 xvfb-run（start-mcp.sh）"
+        return ("chrome", True, f"{path}（直接驱动系统 Chrome，无需下载内核）{extra}")
+    hint = ("安装 google-chrome-stable 或 chromium" if pc.IS_LINUX else "安装 Chrome 或 Edge")
+    return ("chrome", False, f"本机没有 Chrome/Chromium；{hint}，或在 config.json 填 chrome_path")
 
 
 def check_port(cfg: Dict) -> CheckResult:

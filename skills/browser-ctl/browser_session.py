@@ -20,6 +20,8 @@ import time
 import uuid
 from typing import Callable, Dict, List, Optional, Tuple
 
+import platform_compat as pc
+
 try:
     import psutil
 except ImportError:  # 只装 patchright 的机器没有 psutil 也能启动 MCP
@@ -383,7 +385,7 @@ def create_browser_options(unique_profile: Optional[bool] = None) -> ChromiumOpt
     if chrome_path and os.path.isfile(chrome_path):
         options.set_browser_path(chrome_path)
 
-    ua = str(cfg().get("user_agent") or "").strip()
+    ua = str(cfg().get("user_agent") or "").strip() or pc.default_user_agent()
     if ua:
         options.set_user_agent(ua)
 
@@ -411,15 +413,15 @@ def create_browser_options(unique_profile: Optional[bool] = None) -> ChromiumOpt
     options.set_download_path(os.path.join(profile, "downloads"))
     _tls.profile_dir = profile
     _tls.debug_port = port
-    if bool(cfg().get("headless")):
+    for arg in pc.container_chrome_args():
+        options.set_argument(arg)
+    if pc.effective_headless(bool(cfg().get("headless")), log=log):
         try:
             options.headless(True)
         except Exception:  # noqa: BLE001
             options.set_argument("--headless=new")
         options.set_argument("--disable-gpu")
         options.set_argument("--window-size=1280,900")
-        options.set_argument("--no-sandbox")
-        options.set_argument("--disable-dev-shm-usage")
         options.set_argument("--disable-blink-features=AutomationControlled")
     elif cfg().get("offscreen", True):
         # 有界面内核过 CF，但启动即屏外 + 最小化，尽量不闪窗。

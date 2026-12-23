@@ -28,22 +28,19 @@ sys.path.insert(0, APP_DIR)
 
 from config import load_config  # noqa: E402
 
-DEFAULT_PROFILE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+import platform_compat as pc  # noqa: E402
+
+DEFAULT_PROFILE = os.path.join(os.environ.get("LOCALAPPDATA")
+                               or os.environ.get("XDG_DATA_HOME")
+                               or os.path.join(os.path.expanduser("~"), ".local", "share"),
                                "artex-debug-chrome")
 
 
 def find_chrome(explicit: str = "") -> str:
-    candidates = [
-        explicit,
-        str(load_config().get("chrome_path") or ""),
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        os.path.join(os.environ.get("LOCALAPPDATA") or "", "Google", "Chrome", "Application", "chrome.exe"),
-    ]
-    for path in candidates:
-        if path and os.path.isfile(path):
-            return path
-    raise SystemExit("找不到 chrome.exe；用 --chrome 指定路径，或在 config.json 里填 chrome_path")
+    path = pc.find_chrome(explicit or str(load_config().get("chrome_path") or ""))
+    if path:
+        return path
+    raise SystemExit("找不到 Chrome/Chromium；用 --chrome 指定路径，或在 config.json 里填 chrome_path")
 
 
 def probe(addr: str, timeout: float = 1.5) -> Optional[dict]:
@@ -69,7 +66,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=9222)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--profile", default="", help="专用 user-data-dir（Chrome 136+ 必须非默认）")
-    ap.add_argument("--chrome", default="", help="chrome.exe 路径")
+    ap.add_argument("--chrome", default="", help="Chrome 可执行文件路径")
     ap.add_argument("--url", default="", help="启动后打开的页面")
     ap.add_argument("--proxy", default="", help="代理，如 http://127.0.0.1:7897")
     ap.add_argument("--force", action="store_true", help="端口已被占用时仍然再起一个实例")
@@ -96,13 +93,13 @@ def main() -> int:
         "--no-default-browser-check",
         "--disable-blink-features=AutomationControlled",
         "--restore-last-session=false",
+        *pc.container_chrome_args(),
     ]
     if args.proxy:
         cmd.append(f"--proxy-server={args.proxy}")
     cmd.append(args.url or "about:blank")
 
-    creation = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    subprocess.Popen(cmd, close_fds=True, creationflags=creation)
+    subprocess.Popen(cmd, close_fds=True, **pc.detached_popen_kwargs())
 
     info = wait_ready(addr)
     if not info:

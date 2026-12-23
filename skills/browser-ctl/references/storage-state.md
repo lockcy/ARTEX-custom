@@ -48,7 +48,7 @@
 ]}}
 ```
 
-每条附等价 `curl.exe`，可直接贴给 PowerShell 侧工具链。
+每条附等价 curl 命令（Linux `curl` / Windows `curl.exe`），可直接贴给 shell 复放。
 
 ## 灌回浏览器
 

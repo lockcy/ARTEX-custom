@@ -22,6 +22,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 import challenge as ch
+import platform_compat as pc
 import live_view as lv
 import net_capture as nc
 import session_store as ss
@@ -169,10 +170,11 @@ def _ensure():
                     raise RuntimeError(
                         f"attach 失败：{debug_addr} 上没有可用的调试端口（{exc}）") from exc
         proxy = str(cfg.get("patchright_proxy") or cfg.get("proxy") or "").strip()
-        headless = bool(cfg.get("patchright_headless", False))
+        headless = pc.effective_headless(bool(cfg.get("patchright_headless", False)), log=pc.stderr_log)
         channel = str(cfg.get("patchright_channel") or "chrome").strip() or "chrome"
         args = ["--disable-blink-features=AutomationControlled",
-                "--no-first-run", "--no-default-browser-check"]
+                "--no-first-run", "--no-default-browser-check",
+                *pc.container_chrome_args()]
         if bool(cfg.get("keep_awake", True)):
             args += ["--disable-backgrounding-occluded-windows",
                      "--disable-renderer-backgrounding",

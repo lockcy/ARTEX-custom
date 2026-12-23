@@ -22,7 +22,7 @@
 | 工具 | 关键参数 | 说明 |
 | --- | --- | --- |
 | `browser_challenge` | `wait_s` `show` `tab_id` | 查 CF/人机挑战与渲染健康度；`wait_s>0` 等自行通过；滑块/点选自动还原窗口，`show=true` 强制先还原 |
-| `browser_turnstile` | `action` `wait_s` `tab_id` | Turnstile 专用：`detect` 用 CDP 穿透 closed shadow DOM，返回 `grade=soft/interactive/hard`；`click` 自动激活 tab、还原窗口后只点可见帧（1x1/pointer-events:none 会拒绝）并等放行；`click_native` 用 Windows 原生鼠标点击可见帧（真实 `screenX/screenY`）；`wait` 对可见帧直接返回 `needs_click`；不做自动 solver |
+| `browser_turnstile` | `action` `wait_s` `tab_id` | Turnstile 专用：`detect` 用 CDP 穿透 closed shadow DOM，返回 `grade=soft/interactive/hard`；`click` 自动激活 tab、还原窗口后只点可见帧（1x1/pointer-events:none 会拒绝）并等放行；`click_native` 用系统原生鼠标点击可见帧（真实 `screenX/screenY`；Windows user32 / Linux xdotool）；`wait` 对可见帧直接返回 `needs_click`；不做自动 solver |
 | `browser_show` | `tab_id` | 把屏外/最小化窗口还原到桌面并置前，交互式挑战与扫码登录前用 |
 | `browser_navigate` ★ | `url`* `snapshot` `capture` `wait_idle` `tab_id` `engine` `headers` `impersonate` `state_path` `use_state` | 返回 `url`/`title`/`tab_id`/`refs`/`snapshot`/`captured`；`engine` 可单次覆盖 `patchright/cdp/chrome/protocol/hybrid` |
 | `browser_navigate_back` ★ | `tab_id` | 后退 + 新快照 |

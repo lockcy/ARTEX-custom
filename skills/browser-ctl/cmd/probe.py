@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import pathlib
 import sys
 import tempfile
 
@@ -57,7 +58,7 @@ def local_page() -> str:
     path = os.path.join(_TMP, "probe.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(PAGE.replace("__TARGET__", devtools_base() + "/json/version"))
-    return "file:///" + path.replace("\\", "/")
+    return pathlib.Path(path).resolve().as_uri()  # Windows: file:///C:/...，Linux: file:///tmp/...
 
 
 @step("启动本机 Chrome（DrissionPage 驱动已装内核，无需下载）")

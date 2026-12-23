@@ -121,12 +121,13 @@ Turnstile 的硬约束：token **5 分钟有效、单次使用、IP/会话绑定
 
 ### 1) 启动带调试端口的真实 Chrome（一次）
 
-```powershell
-python cmd/open_debug_chrome.py                       # 127.0.0.1:9222 + 专用 profile
-python cmd/open_debug_chrome.py --url https://target --port 9333
+```bash
+python3 cmd/open_debug_chrome.py                      # 127.0.0.1:9222 + 专用 profile（Windows 用 python）
+python3 cmd/open_debug_chrome.py --url https://target --port 9333
 ```
 
-- Chrome 136 起 `--remote-debugging-port` 对**默认 profile** 直接失效，脚本固定带 `--user-data-dir`（默认 `%LOCALAPPDATA%\artex-debug-chrome`）；
+- Chrome 136 起 `--remote-debugging-port` 对**默认 profile** 直接失效，脚本固定带 `--user-data-dir`（默认 Windows `%LOCALAPPDATA%\artex-debug-chrome`，Linux `~/.local/share/artex-debug-chrome`）；
+- Linux 服务器没有桌面时，先起虚拟屏（`Xvfb :99 &` 再 `export DISPLAY=:99`）或在有桌面的机器上做这一步；
 - 这个 profile 里会留下你的登录态与 `cf_clearance`，**下次不用再登**；
 - 窗口是可见的。第一次手工登录 / 过盾就在这里做，之后脚本接上同一个窗口。
 
@@ -164,7 +165,7 @@ python cmd/open_debug_chrome.py --url https://target --port 9333
 
 - `browser_turnstile detect` 走 CDP `Target.getTargets` + `DOM.getDocument(pierce=true)`，能看到 JS `querySelectorAll('iframe')` 看不到的 **closed shadow DOM** Turnstile iframe；返回 `grade` / `cf.count` / `cf.visible` / 每帧的 `box` 与 `style`；
 - `browser_turnstile click` 只点 `visible=true` 的帧；1x1 / `pointer-events:none` 会返回 `clicked=false`，**不要拿 `browser_click` 去补点**；`wait_s>0` 会点完等验证放行；点击前会自动激活 tab 并把窗口还原到桌面；
-- `browser_turnstile click_native` 用 Windows 原生鼠标点击可见帧（真实 `screenX/screenY`）；CDP 点击拿不到 token 时用它做对照，仍只点可见 Turnstile iframe；
+- `browser_turnstile click_native` 用系统原生鼠标点击可见帧（Windows user32 / Linux xdotool，需要 X 显示）（真实 `screenX/screenY`）；CDP 点击拿不到 token 时用它做对照，仍只点可见 Turnstile iframe；
 - `browser_turnstile wait` 只等 token 自行出现，不做自动 solver；可见 Turnstile 直接返回 `needs_click=true`（先 click）；`needs_trigger=true` 表示页面只有 `#clerk-captcha` 占位，应先提交一次表单触发 widget；`cf_stuck=true` 就别再点/刷新，转人工或外部 Chrome；
 - `browser_show` 把窗口从屏外/最小化还原到桌面并置前——**Turnstile 需要真实出帧与点击**，屏外窗口点不中；
 - `browser_challenge {wait_s}` 只对软性挑战等待；可见 Turnstile 会立刻返回 `needs_click`，不空烧 20 秒。返回 `cleared` / `needs_click` / `needs_human` / `timed_out`；识别到滑块/点选时会**先自动还原窗口**再返回；
@@ -264,7 +265,7 @@ python cmd/cdp_native.py --url ... --site-key 0x4AAAAAAA...   # 页面没渲染 
   {"method": "POST", "url": "https://target.test/api/internal/export", "json": {"scope": "all"}}
 ]}}
 ```
-每条 spec 接受 `browser_http_request` 的参数名（含 `json` / `follow_redirects`）；每条结果附等价 `curl.exe`，可直接交接给 PowerShell 侧工具。
+每条 spec 接受 `browser_http_request` 的参数名（含 `json` / `follow_redirects`）；每条结果附等价 curl 命令（Linux `curl` / Windows `curl.exe`），可直接交接给 shell 侧工具。
 
 其他：`browser_find {regex}` 在快照里定位并返回 refs；`browser_evaluate` 跑 JS 取值；`browser_html {as_text:true}` 读正文；`browser_set_headers` 加自定义头测 WAF；`browser_tabs {action:"new"}` 多标签并行；`browser_resize` 触发响应式；`browser_console_messages` 捞前端报错与泄露的调试信息。
 

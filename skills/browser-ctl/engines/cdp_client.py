@@ -23,24 +23,17 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-CHROME_CANDIDATES = (
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe"),
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-)
+import platform_compat as pc
+
+CHROME_CANDIDATES = tuple(pc.chrome_candidates())
 
 
 def find_chrome() -> str:
-    env = (os.environ.get("CHROME_PATH") or "").strip()
-    if env and os.path.exists(env):
-        return env
-    for path in CHROME_CANDIDATES:
-        if path and os.path.exists(path):
-            return path
-    raise RuntimeError("找不到 chrome.exe，用 --chrome 或 config.chrome_path 指定")
+    path = pc.find_chrome()
+    if path:
+        return path
+    raise RuntimeError("找不到 Chrome/Chromium（Linux 可装 google-chrome-stable 或 chromium），"
+                       "用 --chrome、环境变量 CHROME_PATH 或 config.chrome_path 指定")
 
 
 def frame(payload: bytes, opcode: int = 0x1) -> bytes:
@@ -311,6 +304,7 @@ def launch_chrome(chrome: str, profile: str, proxy: str = "", headless: bool = F
         "--no-default-browser-check",
         "--disable-blink-features=AutomationControlled",
         f"--window-size={width},{height}",
+        *pc.container_chrome_args(),
         "about:blank",
     ]
     if headless:
