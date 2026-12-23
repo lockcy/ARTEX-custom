@@ -358,6 +358,13 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon": {"auto", "pentest", "worker"},
+	// Discipline guardrail skills (pure guidance, no MCP). They constrain rather
+	// than attack: scope/destructiveness self-check, evidence gate, exploitation
+	// loop discipline. Bound broadly to the agents that fire requests or file
+	// findings so the guardrails are always in context.
+	"scope-check":  {"planner", "mainagent", "worker", "auto", "pentest"},
+	"finding-gate": {"mainagent", "worker", "auto", "pentest", "retester"},
+	"proof-first":  {"worker", "auto", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
