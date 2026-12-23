@@ -358,6 +358,16 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon": {"auto", "pentest", "worker"},
+	// Offensive hunt skills (pure guidance, no MCP): per-class enumeration
+	// playbooks. They are read-first and defer to scope-check / finding-gate for
+	// the guardrails, so they are meant to ship alongside those discipline skills.
+	// cred-hunt additionally carries a read-only hard constraint: leaked keys are
+	// validated only via read-only auth endpoints, never billable/generative calls.
+	"idor-hunt":      {"worker", "auto", "pentest", "retester"},
+	"hidden-surface": {"mainagent", "worker", "auto", "pentest"},
+	"auth-bypass":    {"mainagent", "worker", "auto", "pentest"},
+	"business-logic": {"mainagent", "worker", "auto", "pentest"},
+	"cred-hunt":      {"mainagent", "worker", "auto", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
