@@ -1,0 +1,4 @@
+DrissionPage==4.1.1.4
+curl_cffi==0.17.0
+psutil>=5.9.0
+patchright==1.64.4

@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# 真实配置：代理、密钥、profile 路径，禁止提交
+config.json
+config.local.*
+*.bak
+
+# 运行产物（留痕/证据/会话），禁止提交
+evidence/
+screenshots/
+storage_state/
+logs/
+profiles/
+*.log
+
+# 会话导出含 Cookie/Authorization，等同于凭据
+*.storage_state.json
+*.state.json
+
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
