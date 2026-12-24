@@ -358,6 +358,9 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon": {"auto", "pentest", "worker"},
+	// Detection-only playbook; the worker/planner prompts require loading it for
+	// JSON endpoints on Java or unknown stacks.
+	"fastjson-hunt": {"mainagent", "worker", "auto", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
