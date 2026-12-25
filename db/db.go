@@ -383,6 +383,9 @@ var builtinSkillVisibility = map[string][]string{
 	"auth-bypass":    {"mainagent", "worker", "auto", "pentest"},
 	"business-logic": {"mainagent", "worker", "auto", "pentest"},
 	"cred-hunt":      {"mainagent", "worker", "auto", "pentest", "retester"},
+	// Detection-only playbook; the worker/planner prompts require loading it for
+	// JSON endpoints on Java or unknown stacks.
+	"fastjson-hunt": {"mainagent", "worker", "auto", "pentest", "retester"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
