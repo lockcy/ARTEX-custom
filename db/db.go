@@ -357,6 +357,11 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // declares `mcps: ScopeSentry`, which only takes effect once it's made visible and
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
+	// Coverage playbooks the worker/planner prompts require: edge (CDN/WAF) bypass
+	// and static/CDN-backed sites. Detection only, no exploitation.
+	"edge-bypass-hunt": {"mainagent", "worker", "auto", "pentest", "retester"},
+	"static-site-hunt": {"mainagent", "worker", "auto", "pentest", "retester"},
+
 	"api-recon": {"auto", "pentest", "worker"},
 	// Discipline guardrail skills (pure guidance, no MCP). They constrain rather
 	// than attack: scope/destructiveness self-check, evidence gate, exploitation
