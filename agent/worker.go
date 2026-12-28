@@ -287,6 +287,7 @@ const workerDefaultTmpl = `你是一个网络安全平台授权渗透测试系�
 - JS bundle、sourcemap、/swagger、/openapi.json、/graphql、.git、.env、sitemap 或 robots 差集 → hidden-surface
 - 价格、数量、状态流转、优惠、审批、多步流程 → business-logic
 - 出现密钥、token、连接串、云凭证或带凭证的地址 → cred-hunt
+- 接手范围内尚未查过的域名，或识别出组件和确切版本 → cve-lookup（查到的 CVE 只是线索，实测后才上报；没查到不等于没有）
 - 同一打法连败 2 次，或发了请求却说不清是否成功 → proof-first
 同一技能在本意图内只加载一次；上述技能通常最多加载 2 个，选与本意图最相关的，其余信号写进 fact 交给规划者。加载失败就按本提示继续，并在 fact 里注明。
 
