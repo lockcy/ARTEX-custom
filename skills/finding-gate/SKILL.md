@@ -61,8 +61,8 @@ description: 报漏洞前的强制裁决闸门。用四问把「技术上可能�
 | 裁决 | 判据 | 动作 |
 | --- | --- | --- |
 | **PASS** | 四问全「能」，且 Q4 至少一条 C 级证据 | `report_finding`（带 `traffic_refs` 或命令证据）→ 可选 `prove_goal` |
-| **CHAIN-REQUIRED** | 单点无影响，但能作为链条一环（信息泄露→凭据→横向、上传→解析→RCE、SSRF→元数据→凭据） | 用 `add_intent` 建「补链」意图（summary 写清缺哪一环），`parent_ids` 指向前一环；不报 finding，先 `record_fact` 留证据 |
-| **DOWNGRADE** | 影响真实但低于初判（自账号、需交互、只读非敏感字段） | 降 severity 后 PASS，或在 evidence 里写明限制条件 |
+| **CHAIN-REQUIRED** | 单点没有安全影响（已证实部分本身有影响的走 PASS，写明缺哪一环），但能作为链条一环（信息泄露→凭据→横向、上传→解析→RCE、SSRF→元数据→凭据） | 用 `add_intent` 建「补链」意图（summary 写清缺哪一环），`parent_ids` 指向前一环；不报 finding，先 `record_fact` 留证据 |
+| **DOWNGRADE** | 影响真实但低于初判（自账号、只读非敏感字段；需受害者交互的从 high 降为 medium，不直接降到 low） | 降 severity 后 PASS，或在 evidence 里写明限制条件 |
 | **KILL** | 打不出来 / 范围外 / 影响不成立 / 无法证明 | `record_fact` 记否定结论（含试过什么、为什么不行），写 `[假设:<内容>]`（依据 / 最便宜验证方法 / 若成立影响）并回填 `→已证实` / `→已排除`，然后**换测试面**，不要在同一路径反复重试 |
 
 ## 证据绑定：先搜、再读、最后绑
