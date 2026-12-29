@@ -299,6 +299,16 @@ ON CONFLICT (name) DO NOTHING`,
 		`["@playwright/mcp","--browser","chromium","--headless","--no-sandbox","--ignore-https-errors","--isolated"]`); err != nil {
 		return fmt.Errorf("seed browser mcp: %w", err)
 	}
+	// CVE lookup MCP used by the cve-lookup skill. Ships disabled with an empty token
+	// and an empty domain allowlist: an operator fills those in and enables it.
+	if _, err := d.Exec(`
+INSERT INTO mcp_servers(name, transport, command, args, env, enabled)
+VALUES ('shodan-lookup', 'stdio', 'python3', $1, $2, false)
+ON CONFLICT (name) DO NOTHING`,
+		`["-B","/app/skills/cve-lookup/shodan_mcp.py"]`,
+		`{"SHODAN_API_KEY":"","SHODAN_ALLOW_DOMAINS":"","SHODAN_DENY_DOMAINS":"","SHODAN_DAILY_LIMIT":"200","SHODAN_CACHE_HOURS":"24"}`); err != nil {
+		return fmt.Errorf("seed shodan-lookup mcp: %w", err)
+	}
 	// NOTE: the placeholder ScopeSentry data-source MCP (empty URL + empty X-API-Key,
 	// disabled) is seeded directly in schema.sql §F so a raw `psql < schema.sql` init
 	// also gets it. schema.sql is Exec'd on every startup, so it stays idempotent.
@@ -386,6 +396,9 @@ var builtinSkillVisibility = map[string][]string{
 	// Detection-only playbook; the worker/planner prompts require loading it for
 	// JSON endpoints on Java or unknown stacks.
 	"fastjson-hunt": {"mainagent", "worker", "auto", "pentest", "retester"},
+	// Known-CVE lookup against existing public data (no requests to the target).
+	// Needs the shodan-lookup MCP, which ships disabled until configured.
+	"cve-lookup": {"worker", "auto"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
