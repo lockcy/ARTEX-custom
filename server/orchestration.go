@@ -710,8 +710,8 @@ func (s *Server) seedOrchestrationTools() {
 	s.reseedGoalsPrompt()             // goals 提示词加入「抽操作约束」步 → 旧库追加一版新默认(一次性)
 	s.reseedAutoPrompt()              // auto 提示词加入 resume_task/set_task_goals/add_task_intent 与原地继续原则(一次性)
 	s.reseedMainAgentPrompt()         // mainagent 提示词加入 resume_task 引导(一次性)
-	s.reseedPlannerPrompt()           // planner 提示词:重写「0 意图」正当理由 + 加量化验收核对(一次性)
-	s.reseedWorkerPrompt()            // worker 提示词:加否定结论证据门槛(一次性)
+	s.reseedPlannerPrompt()           // planner 提示词:方法论增强(定档/槽位/证据/链合成/韧性,一次性)
+	s.reseedWorkerPrompt()            // worker 提示词:方法论增强(即时提交/槽位/交接/压缩前落库,一次性)
 	s.seedReporterAgent()             // 预置「报告撰写」agent + 工具绑定 + finding 触发器(一次性)
 	s.upgradeReporterTriggerMessage() // 老库补迁移:让 reporter 回传 evidence_version(一次性)
 	s.migrateReporterWorkflow()       // 修复旧库残留的 reproduction 工具/提示词绑定
@@ -926,14 +926,15 @@ func (s *Server) reseedAutoPrompt() {
 	log.Printf("[prompts] auto 提示词已追加新默认版本(加入 resume_task/set_task_goals/add_task_intent,一次性)")
 }
 
-// reseedPlannerPrompt 把 planner 提示词刷成【当前代码默认】——默认正文做了精简重构,并把「克制」降级为
-// 仅去重、新增「深度优先于覆盖度」「硬底线:目标未达成且无在跑意图必须产出」、给否定结论复核加上界。
-// 每次默认有实质变更就 bump 下面的 flag(当前 v2)让存量旧库再刷一次。SeedPromptIfEmpty 首插入only,旧库已有版本收不到,故用版本管理
-// 【追加一个新版本】并切过去(ResetPromptToDefault),旧版本仍保留在历史里,用户若自定义过可从版本记录
-// 找回。settings flag 守卫 → 只做一次。全新库无需处理(SeedPromptIfEmpty 已 seed 最新默认)。与
-// reseedGoalsPrompt 完全同构。
+// reseedPlannerPrompt 把 planner 提示词刷成【当前代码默认】——本次为「攻击编排」方法论增强:在原决策流程
+// 之上补充定档先行、槽位模型(未消费槽位不得收尾)、证据双轨(C/W 级)、假设登记、面优先级评分、黑盒信号→打法、
+// 百战不疲韧性规则与深度判据,并把范围纪律收紧为「不默认按根域扩张」。方法论取自第三方 armament 框架,已去掉其
+// 凭据窃取 goal 口径、Windows PowerShell 规则、四类业务模板与不存在的 skill 引用。每次默认有实质变更就 bump 下面的
+// flag 让存量旧库再刷一次。SeedPromptIfEmpty 首插入only,旧库已有版本收不到,故用版本管理【追加一个新版本】并切过去
+// (ResetPromptToDefault),旧版本仍保留在历史里,用户若自定义过可从版本记录找回。settings flag 守卫 → 只做一次。
+// 全新库无需处理(SeedPromptIfEmpty 已 seed 最新默认)。与 reseedGoalsPrompt 完全同构。
 func (s *Server) reseedPlannerPrompt() {
-	const flag = "planner_prompt_compact_realistic_v2"
+	const flag = "planner_prompt_attack_orchestration_v1"
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}
@@ -954,16 +955,16 @@ func (s *Server) reseedPlannerPrompt() {
 		log.Printf("[prompts] planner 提示词重刷为新默认失败: %v", err)
 		return
 	}
-	log.Printf("[prompts] planner 提示词已追加新默认版本(精简重构+克制降级去重+深度优先+否定复核上界,一次性)")
+	log.Printf("[prompts] planner 提示词已追加新默认版本(方法论增强:定档/槽位/证据双轨/假设/面评分/链合成/韧性,一次性)")
 }
 
-// reseedWorkerPrompt 把 worker 提示词刷成【当前代码默认】——默认正文 record_fact 段删掉了「否定类结论
-// 写观察+试探性读法」整句、并把 confidence(observed/inferred)与「是否穷尽本意图手段」解耦(这些易误导规划者),
-// 同时把 facts 数组分条收紧为「彼此完全独立、无法归并」的极少数例外。bump flag 至 v3 让存量旧库再刷一次。
-// SeedPromptIfEmpty 首插入only,旧库已有版本收不到,故用版本管理【追加一个新版本】并切过去,旧版本仍保留在历史里可找回。
-// settings flag 守卫 → 只做一次。全新库无需处理。与 reseedGoalsPrompt 完全同构。
+// reseedWorkerPrompt 把 worker 提示词刷成【当前代码默认】——本次为「攻击编排」方法论增强:在原三种写回契约之上
+// 补充即时提交漏洞、证据双轨(C/W 级)+槽位标签、交接段、边做边写+压缩前强制落库、黑盒信号→打法,以及 Linux shell 纪律。
+// 方法论取自第三方 armament 框架,已去掉其凭据窃取 goal 口径、Windows PowerShell 规则与不存在的 skill 满血清单。
+// bump flag 让存量旧库再刷一次。SeedPromptIfEmpty 首插入only,旧库已有版本收不到,故用版本管理【追加一个新版本】并切过去,
+// 旧版本仍保留在历史里可找回。settings flag 守卫 → 只做一次。全新库无需处理。与 reseedGoalsPrompt 完全同构。
 func (s *Server) reseedWorkerPrompt() {
-	const flag = "worker_prompt_compact_v4"
+	const flag = "worker_prompt_attack_orchestration_v1"
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}
@@ -984,7 +985,7 @@ func (s *Server) reseedWorkerPrompt() {
 		log.Printf("[prompts] worker 提示词重刷为新默认失败: %v", err)
 		return
 	}
-	log.Printf("[prompts] worker 提示词已追加新默认版本(查上下文段收敛为 list_assets/list_findings,去掉 list_facts/node_detail/asset_neighbors,一次性)")
+	log.Printf("[prompts] worker 提示词已追加新默认版本(方法论增强:即时提交/证据双轨/槽位/交接/压缩前落库/Linux shell 纪律,一次性)")
 }
 
 // reporterToolCallMessage 必须无条件要求先读一次 get_finding_traffic 再写报告。
