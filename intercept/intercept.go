@@ -141,7 +141,7 @@ func (i *Interceptor) SetReviewer(r Reviewer) {
 // defaultEnabledTools is the hard-coded set of tools that enter the intercept
 // rule system when no intercept_enabled_tools setting has been saved.
 var defaultEnabledTools = []string{
-	"Bash", "WebFetch", "web_search",
+	"Bash", "py_exec", "WebFetch", "web_search",
 	"shell_open", "shell_send",
 	"Write", "Edit", "MultiEdit",
 }
@@ -573,6 +573,9 @@ func (i *Interceptor) Match(toolName string, input []byte) (Decision, bool) {
 		return Decision{}, false
 	}
 	values := inputStrings(input)
+	if toolName == "py_exec" {
+		values = append(values, pythonViews(values)...)
+	}
 	for _, r := range rules {
 		if ruleMatches(r, toolName, input, values) {
 			msg := r.Message
@@ -592,6 +595,26 @@ func (i *Interceptor) Match(toolName string, input []byte) (Decision, bool) {
 		}
 	}
 	return Decision{}, false
+}
+
+var (
+	pythonEscapes = strings.NewReplacer(`\\`, `\`, `\n`, "\n", `\r`, "\r", `\t`, "\t")
+	pythonDelete  = regexp.MustCompile(`(^|[^\w.$])http\.delete\b`)
+)
+
+// pythonViews returns Python code the way its strings read at run time: in
+// os.system('cd /tmp\nrm -rf x') the backslash and n would hide the word rm from a
+// rule with \b. The session that py_exec preloads as http is read as requests, which
+// the rules for HTTP clients know.
+func pythonViews(values []string) []string {
+	var out []string
+	for _, v := range values {
+		view := pythonDelete.ReplaceAllString(pythonEscapes.Replace(v), "${1}requests.delete")
+		if view != v {
+			out = append(out, view)
+		}
+	}
+	return out
 }
 
 // ruleMatches reports whether r applies to the call. tool_input rules are tried

@@ -253,9 +253,15 @@ func TestGeminiStreamThinkingToolCallsAndReplay(t *testing.T) {
 		t.Fatalf("synthetic ID should not be sent on wire, got %q", modelPart.FunctionCall.ID)
 	}
 	userRespPart := wire2.Contents[2].Parts[0]
-	if userRespPart.FunctionResponse == nil || userRespPart.FunctionResponse.Name != "bash" || userRespPart.FunctionResponse.Response["output"] != "uid=0(root)" {
+	if userRespPart.FunctionResponse == nil || userRespPart.FunctionResponse.Name != "bash" || !isFramed(userRespPart.FunctionResponse.Response["output"], "uid=0(root)") {
 		t.Fatalf("functionResponse mismatch: %+v", userRespPart)
 	}
+}
+
+// isFramed 检查工具结果原文完整，并且位于不可信内容边界之内。
+func isFramed(got any, text string) bool {
+	s, _ := got.(string)
+	return strings.HasPrefix(s, dataOpenPrefix) && strings.Contains(s, "\n"+text+"\n"+dataClosePrefix)
 }
 
 func TestGeminiCompleteAndThoughtSignatureCacheWithoutThoughtText(t *testing.T) {
@@ -320,7 +326,7 @@ func TestGeminiCompleteAndThoughtSignatureCacheWithoutThoughtText(t *testing.T) 
 		t.Fatalf("expected cached thoughtSignature and wire ID replayed, got %+v", fcPart)
 	}
 	frPart := seen[1].Contents[2].Parts[0]
-	if frPart.FunctionResponse.ID != "fc_99" || frPart.FunctionResponse.Response["error"] != "err text" {
+	if frPart.FunctionResponse.ID != "fc_99" || !isFramed(frPart.FunctionResponse.Response["error"], "err text") {
 		t.Fatalf("expected error functionResponse with matching ID, got %+v", frPart)
 	}
 }
