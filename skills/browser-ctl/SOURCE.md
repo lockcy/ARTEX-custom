@@ -47,6 +47,8 @@
 
 ## 使用前提
 
-- 这是一个 MCP 服务器（`mcp_server.py`），不是纯文档技能。放进 `skills/` 只会让技能说明可见；要真正可用，还要安装 `requirements.txt` 里的依赖、提供 Chrome，并在 ARTEX 里注册 `browser-ctl` MCP。
-- Linux / Docker：需要装 Chrome 或 Chromium；要有界面模式再装 `xvfb`，要原生点击再装 `xdotool`。安装命令见 README「安装」。
+- 这是一个 MCP 服务器（`mcp_server.py`），不是纯文档技能。
+- Docker 沙箱模式：沙箱镜像已内置本目录和依赖，ARTEX 启动时自动注册 `browser-ctl` MCP。产物目录由 `ARTEX_BROWSER_STATE_DIR` 指定，profile 目录由 `ARTEX_BROWSER_PROFILES_DIR` 指定。改了本目录的代码要重新构建沙箱镜像。
+- 本地模式：要自己安装 `requirements.txt` 里的依赖、提供 Chrome，并把 MCP 参数改成本机脚本路径。
+- 其他 Linux 环境：需要装 Chrome 或 Chromium；要有界面模式再装 `xvfb`，要原生点击再装 `xdotool`。安装命令见 README「安装」。
 - 只用于已授权目标。

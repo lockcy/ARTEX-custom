@@ -65,6 +65,19 @@ RUN mkdir -p /ms-playwright /workspace /etc/artex /usr/local/share/ca-certificat
 # 常用渗透/脚本 Python 依赖
 RUN pip install --no-cache-dir requests httpx beautifulsoup4 pyyaml
 
+# browser-ctl MCP：代码归 root 所有、沙箱用户只读；复用上面装好的 Chromium。
+# 容器禁止提权，Chromium 自带沙箱起不来，隔离由容器承担（与 playwright-mcp 的 --no-sandbox 一致）。
+# 证据和截图写进任务工作区；浏览器 profile 放 /tmp，容器重建后不会留下失效的锁。
+COPY skills/browser-ctl/ /app/skills/browser-ctl/
+RUN pip install --no-cache-dir -r /app/skills/browser-ctl/requirements.txt \
+    && rm -rf /app/skills/browser-ctl/tests /app/skills/browser-ctl/conftest.py \
+    && chmod -R a+rX /app/skills \
+    && chrome="$(find /ms-playwright -path '*/chromium-*/chrome-linux*/chrome' -type f | sort -V | tail -1)" \
+    && test -x "$chrome" && ln -s "$chrome" /usr/local/bin/chromium
+ENV ARTEX_BROWSER_STATE_DIR=/workspace/browser-ctl \
+    ARTEX_BROWSER_PROFILES_DIR=/tmp/browser-ctl/profiles \
+    ARTEX_CHROME_NO_SANDBOX=1
+
 # 可选系统 CA 刷新辅助脚本（默认运行模式下由主服务直接只读挂载合并后的
 # /etc/ssl/certs/ca-certificates.crt，无需容器内 root 权限；若以 root 调试
 # 或自定义镜像启动，可运行此脚本通过 update-ca-certificates 注入 /etc/artex/ca.crt）。

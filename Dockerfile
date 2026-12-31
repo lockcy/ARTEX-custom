@@ -13,9 +13,10 @@
 FROM debian:bookworm-slim
 ARG TARGETARCH
 # 主服务镜像只保留运行 ARTEX Go 控制面所需的最小基础依赖；
+# python3 只用于内置的 shodan-lookup MCP（脚本编进二进制，见 server/builtinmcp.go）；
 # 渗透工具链与 Playwright/Chromium 已拆入独立沙箱镜像（Dockerfile.sandbox）。
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl tzdata \
+      ca-certificates curl tzdata python3 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV TZ=Asia/Shanghai

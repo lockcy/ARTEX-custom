@@ -153,6 +153,11 @@ func newStdioMCPClient(ctx context.Context, server, workDir, command string, env
 	if len(extraEnv) > 0 {
 		cmd.Env = toolguard.MergeEnv(toolguard.ScrubSecrets(os.Environ()), extraEnv)
 	}
+	return startStdioMCP(ctx, server, cmd)
+}
+
+// startStdioMCP starts cmd in this process's environment and performs the handshake.
+func startStdioMCP(ctx context.Context, server string, cmd *exec.Cmd) (*stdioMCPClient, error) {
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -201,6 +206,9 @@ func newSandboxStdioMCPClient(ctx context.Context, mgr *sandbox.Manager, target 
 		sandboxProxyURL = stripURLCredentials(mgr.Config().ProxyURL)
 	}
 	adaptedArgs := adaptSandboxMCPArgs(args, sandboxProxyURL)
+	if server == browserCtlMCPName {
+		env = addBrowserCtlEnv(env, sandboxProxyURL)
+	}
 	envSlice := buildSandboxMCPEnv(mgr, env)
 	stream, err := mgr.ExecStream(ctx, target, sandbox.ExecSpec{
 		Cmd:     append([]string{command}, adaptedArgs...),

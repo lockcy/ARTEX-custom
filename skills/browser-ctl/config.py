@@ -166,9 +166,9 @@ def save_config(cfg: Dict[str, Any], path: Optional[str] = None) -> str:
 
 
 def resolve_dir(cfg: Dict[str, Any], key: str, fallback_subdir: str) -> str:
-    """配置里的目录：绝对路径原样用，空则落技能目录下的子目录。"""
+    """配置里的目录：绝对路径原样用，空则落 ARTEX_BROWSER_STATE_DIR（未设则为技能目录）下的子目录。"""
     raw = str(cfg.get(key) or "").strip()
-    path = raw if raw else os.path.join(APP_DIR, fallback_subdir)
+    path = raw if raw else os.path.join(os.environ.get("ARTEX_BROWSER_STATE_DIR") or APP_DIR, fallback_subdir)
     os.makedirs(path, exist_ok=True)
     return path
 
