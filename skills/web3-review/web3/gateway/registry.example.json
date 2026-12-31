@@ -1,0 +1,22 @@
+{
+  "modules": [
+    {
+      "name": "browser",
+      "command": "C:/Program Files/nodejs/node.exe",
+      "args": [
+        "D:/trusted/browser-server.mjs"
+      ],
+      "env": {},
+      "tools": [
+        {
+          "name": "mcp__browser__browser_snapshot",
+          "description": "Read the current page without a screenshot"
+        },
+        {
+          "name": "mcp__browser__browser_click",
+          "description": "Click an observed page element"
+        }
+      ]
+    }
+  ]
+}

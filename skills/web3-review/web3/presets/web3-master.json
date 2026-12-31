@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "kind": "operator-reference-agent-preset",
+  "automaticInstall": false,
+  "key": "web3_master",
+  "displayName": "Web3 Task Entry",
+  "promptFile": "prompts/web3-master.md",
+  "modelPolicy": "inherit-operator-selection; do-not-pin",
+  "mcpBindings": [],
+  "skillBindings": [],
+  "hostTools": "Use operator-reviewed existing task-dispatch and read-only task-state tools; this is not an instruction to copy Worker bindings.",
+  "notes": [
+    "Do not overwrite an existing same-name agent.",
+    "The default installer intentionally does not create or modify this agent.",
+    "This descriptor is documentation, not an ARTEX management API payload.",
+    "Task panel model propagation and upload references require compatible host behavior."
+  ]
+}

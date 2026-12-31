@@ -1,0 +1,1135 @@
+{
+  "schema": "artex-web3-module-contracts/v1",
+  "modules": [
+    {
+      "directory": "web3-adapter",
+      "entry": "stdio.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "extract_candidates",
+          "description": "Extract URL, EVM address and chain ID candidates from supplied text only; never fetch or execute content.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "Input text, at most 500000 characters"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-solidity",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "analyze_solidity_source",
+          "description": "Analyze one Solidity source file offline",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Solidity source code"
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-discovery",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "discover",
+          "description": "Passively inspect one explicit public HTTPS HTML or JavaScript resource; candidates are not visited.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-economics",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "calculate_scenario",
+          "description": "Calculate user-supplied scenario net result and a bounded multiplier stress matrix; no market data or investment advice.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start_asset_value",
+              "end_asset_value",
+              "external_fees",
+              "fees_excluded_from_asset_values",
+              "end_value_multipliers",
+              "fee_multipliers"
+            ],
+            "properties": {
+              "start_asset_value": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                "description": "Decimal string; at most 12 integer and 8 fractional digits."
+              },
+              "end_asset_value": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                "description": "Decimal string; at most 12 integer and 8 fractional digits."
+              },
+              "external_fees": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "gas",
+                  "trading",
+                  "protocol",
+                  "bridge",
+                  "other"
+                ],
+                "properties": {
+                  "gas": {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                    "description": "Non-negative external fee, not included in either asset value."
+                  },
+                  "trading": {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                    "description": "Non-negative external fee, not included in either asset value."
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                    "description": "Non-negative external fee, not included in either asset value."
+                  },
+                  "bridge": {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                    "description": "Non-negative external fee, not included in either asset value."
+                  },
+                  "other": {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$",
+                    "description": "Non-negative external fee, not included in either asset value."
+                  }
+                }
+              },
+              "fees_excluded_from_asset_values": {
+                "type": "boolean",
+                "const": true,
+                "description": "Must affirm all external fees are excluded from both valuations."
+              },
+              "end_value_multipliers": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,3})(\\.[0-9]{1,8})?$",
+                  "description": "Multiplier from 0 to 10 inclusive."
+                }
+              },
+              "fee_multipliers": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,3})(\\.[0-9]{1,8})?$",
+                  "description": "Multiplier from 0 to 10 inclusive."
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-foundry",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "forge_test",
+          "description": "Run supplied Solidity files in an isolated offline Foundry sandbox.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sources",
+              "tests"
+            ],
+            "properties": {
+              "sources": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "content"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}\\.sol$"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "tests": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "content"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}\\.sol$"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-evidence",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "merge_evidence_graphs",
+          "description": "Merge explicitly supplied evidence graphs without external data.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "graphs": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "nodes",
+                    "edges",
+                    "evidence"
+                  ],
+                  "properties": {
+                    "nodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "edges": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "evidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "Explicit graphs of nodes, edges and evidence. Non-unknown nodes and edges require evidenceRefs; edges require source and target node IDs. Each record requires id, type, status (observed, static, inferred, unknown). No independent verification."
+              }
+            },
+            "required": [
+              "graphs"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-medusa",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "solidity_property_test",
+          "description": "Offline, time-limited single-file Solidity property fuzzing. testLimit is not a hard call limit.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Complete single-file Solidity source, including property_ functions."
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-rpc",
+      "entry": "src/index.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "eth_chainId",
+          "description": "Get the chain ID",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "eth_getCode",
+          "description": "Get account bytecode",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "block": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "address"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "eth_getBalance",
+          "description": "Get account balance",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "block": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "address"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "eth_getTransactionReceipt",
+          "description": "Get a transaction receipt",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "hash"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "eth_getStorageAt",
+          "description": "Get a 32-byte storage slot",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "block": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "address",
+              "position"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "eth_getBlockByNumber",
+          "description": "Get a block with transaction hashes only",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "block"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-proxy",
+      "entry": "src/server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "inspect_eip1967",
+          "description": "Offline decode of caller-supplied EIP-1967 storage values",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "chainId",
+              "contractAddress",
+              "block",
+              "code",
+              "storage"
+            ],
+            "properties": {
+              "chainId": {
+                "type": "string",
+                "description": "Non-negative decimal or canonical 0x quantity"
+              },
+              "contractAddress": {
+                "type": "string",
+                "description": "20-byte 0x hex address"
+              },
+              "block": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "number"
+                    ],
+                    "properties": {
+                      "number": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "hash"
+                    ],
+                    "properties": {
+                      "hash": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "code": {
+                "type": "string",
+                "description": "0x-prefixed even-length code bytes"
+              },
+              "storage": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "implementation",
+                  "admin",
+                  "beacon"
+                ],
+                "properties": {
+                  "implementation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "32-byte RPC storage value or null if unavailable"
+                  },
+                  "admin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "32-byte RPC storage value or null if unavailable"
+                  },
+                  "beacon": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "32-byte RPC storage value or null if unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-risk",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "simulate",
+          "description": "Offline hypothetical lending economics; no market costs or on-chain verification; never executes transactions.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "assets",
+              "path"
+            ],
+            "properties": {
+              "assets": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "symbol",
+                    "collateral",
+                    "debt",
+                    "price",
+                    "liquidationThreshold"
+                  ],
+                  "properties": {
+                    "symbol": {
+                      "type": "string"
+                    },
+                    "collateral": {
+                      "type": "string"
+                    },
+                    "debt": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "string"
+                    },
+                    "liquidationThreshold": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "path": {
+                "type": "array",
+                "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "label",
+                    "prices"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "prices": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-flow",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "build_web3_flow_graph",
+          "description": "Convert explicit offline observations and links into an evidence graph; no relationships are inferred.",
+          "inputSchema": {
+            "type": "object",
+            "required": [
+              "observations"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "observations": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "page",
+                        "api",
+                        "wallet_transaction",
+                        "chain",
+                        "contract"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "observed",
+                        "static",
+                        "inferred",
+                        "unknown"
+                      ]
+                    },
+                    "evidenceRefs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "source": {},
+                    "data": {}
+                  }
+                }
+              },
+              "links": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "type",
+                    "source",
+                    "target"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "observed",
+                        "static",
+                        "inferred",
+                        "unknown"
+                      ]
+                    },
+                    "evidenceRefs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "provenance": {},
+                    "data": {}
+                  }
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "observed",
+                        "static",
+                        "inferred",
+                        "unknown"
+                      ]
+                    },
+                    "source": {},
+                    "data": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-project-solidity",
+      "entry": "server.mjs",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "analyze_solidity",
+          "description": "Analyze a supplied Solidity source mapping with a fixed Slither toolchain.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "files",
+              "main"
+            ],
+            "properties": {
+              "main": {
+                "type": "string"
+              },
+              "files": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-state-fixture",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "create_state_fixture",
+          "description": "Organize explicit offline caller-supplied state into an unverified JSON fixture; no network access or execution.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "chainId",
+              "blockNumber",
+              "blockHash",
+              "source",
+              "accounts"
+            ],
+            "properties": {
+              "chainId": {
+                "type": "string",
+                "description": "Canonical nonnegative decimal uint256"
+              },
+              "blockNumber": {
+                "type": "string",
+                "description": "Canonical nonnegative decimal uint256"
+              },
+              "blockHash": {
+                "type": "string",
+                "description": "32-byte 0x hex block identifier"
+              },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "summary"
+                ],
+                "properties": {
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                }
+              },
+              "accounts": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "address",
+                    "code",
+                    "balance",
+                    "nonce",
+                    "storage"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "balance": {
+                      "type": "string"
+                    },
+                    "nonce": {
+                      "type": "string"
+                    },
+                    "storage": {
+                      "type": "array",
+                      "maxItems": 256,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "slot",
+                          "value"
+                        ],
+                        "properties": {
+                          "slot": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-fixture-bridge",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "fixture_to_forge_test",
+          "description": "Generate synthetic partial snapshot test material without network or execution; no claim of chain authenticity or fork.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "format",
+              "trust",
+              "chainId",
+              "blockNumber",
+              "blockHash",
+              "source",
+              "accounts",
+              "canonicalPayloadSha256"
+            ],
+            "properties": {
+              "format": {
+                "const": "web3-state-fixture/v1"
+              },
+              "trust": {
+                "const": "caller-supplied-unverified"
+              },
+              "chainId": {
+                "type": "string",
+                "description": "Canonical nonnegative decimal uint256"
+              },
+              "blockNumber": {
+                "type": "string",
+                "description": "Canonical nonnegative decimal uint256"
+              },
+              "blockHash": {
+                "type": "string",
+                "description": "32-byte 0x hex block identifier"
+              },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "summary"
+                ],
+                "properties": {
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                }
+              },
+              "accounts": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "address",
+                    "code",
+                    "balance",
+                    "nonce",
+                    "storage"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "balance": {
+                      "type": "string"
+                    },
+                    "nonce": {
+                      "type": "string"
+                    },
+                    "storage": {
+                      "type": "array",
+                      "maxItems": 256,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "slot",
+                          "value"
+                        ],
+                        "properties": {
+                          "slot": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "canonicalPayloadSha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-rpc-compare",
+      "entry": "server.js",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "compare_observations",
+          "description": "Offline comparison of two caller-supplied observations; no chain authenticity is established.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "left",
+              "right"
+            ],
+            "properties": {
+              "left": {
+                "$ref": "#/$defs/observation"
+              },
+              "right": {
+                "$ref": "#/$defs/observation"
+              }
+            },
+            "$defs": {
+              "observation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "chainId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "block": {
+                    "$ref": "#/$defs/block"
+                  },
+                  "code": {
+                    "$ref": "#/$defs/code"
+                  },
+                  "storage": {
+                    "$ref": "#/$defs/storage"
+                  }
+                }
+              },
+              "block": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hash": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "code": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "blockHash": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "storage": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "blockHash": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "slot": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "directory": "web3-browser-offline",
+      "entry": "server.mjs",
+      "descriptorSource": "actual stdio tools/list; no tools/call",
+      "tools": [
+        {
+          "name": "render_html",
+          "description": "Render untrusted HTML offline and return bounded visible text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "html": {
+                "type": "string",
+                "description": "HTML, maximum 200000 UTF-8 bytes"
+              }
+            },
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ]
+}

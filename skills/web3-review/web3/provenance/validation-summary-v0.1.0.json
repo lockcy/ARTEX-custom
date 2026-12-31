@@ -1,0 +1,47 @@
+{
+  "schema": "artex-web3-validation-summary/v1",
+  "date": "2026-12-11",
+  "timezone": "Asia/Shanghai",
+  "node": "v24.21.0",
+  "windows": {
+    "native": true,
+    "cleanSourceCopy": true,
+    "tests": 187,
+    "pass": 186,
+    "fail": 0,
+    "skip": 1,
+    "skipReason": "POSIX SIGTERM unavailable on Windows",
+    "static": "pass",
+    "defaultNineModuleSmoke": "pass"
+  },
+  "linux": {
+    "native": true,
+    "architecture": "x86_64",
+    "cleanSourceCopy": true,
+    "tests": 187,
+    "pass": 186,
+    "fail": 0,
+    "skip": 1,
+    "skipReason": "non-Linux unsupported-platform case not applicable on Linux",
+    "static": "pass",
+    "defaultNineModuleSmoke": "pass",
+    "sourceArchiveSHA256": "6cbdeb28c2832fd8ead21dbe4e98cc03d439034bedb02fa2933ef35b982f850a",
+    "nodeArchiveSHA256": "fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6"
+  },
+  "scope": {
+    "productionManagementWrites": false,
+    "realModelRequests": false,
+    "realRPCCalls": false,
+    "nativeAnalyzerExecution": false,
+    "realBrowserLaunch": false,
+    "docker": false,
+    "wsl": false,
+    "hostedCIExecuted": false
+  },
+  "notes": [
+    "Test counts include subtests; package test runs overlap the root run.",
+    "First Linux attempt exposed injected mock deadlines under load; tests were made readiness-aware without changing production gateway limits.",
+    "Final documentation adds validation and install navigation after the tested source archive; Git defines final repository identity.",
+    "External toolchain/browser availability, sandbox effectiveness, host-wide scope enforcement and real auditing outcomes are not certified."
+  ]
+}

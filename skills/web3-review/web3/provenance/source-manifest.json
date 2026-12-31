@@ -1,0 +1,573 @@
+{
+  "schema": "artex-web3-source-inventory/v1",
+  "note": "Read-only source snapshot from the configured deployment; no toolchains, credentials, registry, tasks or user files. Source release labels do not imply upstream release provenance. Repository packaging changes are tracked by Git.",
+  "files": [
+    {
+      "component": "web3-adapter",
+      "source_release": "adapter-v3",
+      "path": "server.js",
+      "sha256": "73b5da838c9a7e6a8a7bcaac6e34e4966d3ea742cfee539dc84777b437877ec3",
+      "bytes": 5147
+    },
+    {
+      "component": "web3-adapter",
+      "source_release": "adapter-v3",
+      "path": "README.md",
+      "sha256": "cf1d19345d7fb26755a8bae90fbf205854cc12019ec8d68c85c02eada391a266",
+      "bytes": 1690
+    },
+    {
+      "component": "web3-adapter",
+      "source_release": "adapter-v3",
+      "path": "stdio.js",
+      "sha256": "acaa2a82e569a0a12e0e3b73b2ff650bdfed97d773e6348496359bd11e4c39b5",
+      "bytes": 2878
+    },
+    {
+      "component": "web3-adapter",
+      "source_release": "adapter-v3",
+      "path": "test.js",
+      "sha256": "8b44d429f3f56522649af3d58562533246f93e25821bfed5c06225179aa3f42a",
+      "bytes": 4510
+    },
+    {
+      "component": "web3-adapter",
+      "source_release": "adapter-v3",
+      "path": "extract.js",
+      "sha256": "03bed2a3c5ad34e69b85510fc4f3c330acbb632ff084659b35a0e35a479627b8",
+      "bytes": 1381
+    },
+    {
+      "component": "web3-solidity",
+      "source_release": "solidity-v2",
+      "path": "server.js",
+      "sha256": "dffe4e0e4b2dfa99849d2871d06abf5b606b5760bd86af2fcb75de22a8d2640e",
+      "bytes": 8297
+    },
+    {
+      "component": "web3-solidity",
+      "source_release": "solidity-v2",
+      "path": "README.md",
+      "sha256": "230132cb3ab4efdb3494817f0f7e55730bc847c6571eb6894b0f04a26eff405a",
+      "bytes": 2418
+    },
+    {
+      "component": "web3-solidity",
+      "source_release": "solidity-v2",
+      "path": "runner.py",
+      "sha256": "161ec88591ea5b4cd247a3d52bafb728dc82a7794c25492848874b06bd214a7a",
+      "bytes": 760
+    },
+    {
+      "component": "web3-solidity",
+      "source_release": "solidity-v2",
+      "path": "server.test.js",
+      "sha256": "d9cb3549870793e2e9d9d13f77f651bde27408d9de194f4b7ee5377942aa4009",
+      "bytes": 3902
+    },
+    {
+      "component": "web3-discovery",
+      "source_release": "discovery-v3",
+      "path": "server.js",
+      "sha256": "8bd53851b34412c6b9d80703269aeb558380c978486cacebd32cb0fb72ef8b66",
+      "bytes": 3199
+    },
+    {
+      "component": "web3-discovery",
+      "source_release": "discovery-v3",
+      "path": "README.md",
+      "sha256": "61df3d9ed9b198faccab1e98593560c6241c32a72d0ad2ff0d818450a2535fe3",
+      "bytes": 1721
+    },
+    {
+      "component": "web3-discovery",
+      "source_release": "discovery-v3",
+      "path": "discovery.js",
+      "sha256": "72c12b87af8677c2924f31e109c804bb24d8e0c0e20dab8870a990f5a99dc8cc",
+      "bytes": 10247
+    },
+    {
+      "component": "web3-discovery",
+      "source_release": "discovery-v3",
+      "path": "discovery.test.js",
+      "sha256": "311a79e9cabe1cd26ec18f5ecfb6f2684071b3be6631e5191c2c36f7928b38b6",
+      "bytes": 7959
+    },
+    {
+      "component": "web3-rpc",
+      "source_release": "rpc-v2",
+      "path": "README.md",
+      "sha256": "70739127b2f29a31188f2f45312be8daf77b53339e2234e055dee28c57e94b9e",
+      "bytes": 2225
+    },
+    {
+      "component": "web3-rpc",
+      "source_release": "rpc-v2",
+      "path": "src/server.js",
+      "sha256": "07ce735166492f847a01a408eea6d9cabd4b861021b5db602341ea07866ef8a5",
+      "bytes": 1713
+    },
+    {
+      "component": "web3-rpc",
+      "source_release": "rpc-v2",
+      "path": "src/rpc.js",
+      "sha256": "cb74011b38e7c831ca69cb12e1eb0ae3de6a9bd8292f11de076d3d734e22b0b4",
+      "bytes": 8427
+    },
+    {
+      "component": "web3-rpc",
+      "source_release": "rpc-v2",
+      "path": "src/index.js",
+      "sha256": "c75223fdde707d27580e550cb47a7bac07296e88016daa5351b6e27a743e8fbb",
+      "bytes": 1160
+    },
+    {
+      "component": "web3-rpc",
+      "source_release": "rpc-v2",
+      "path": "test/server.test.js",
+      "sha256": "96f31f9985aa1253e4f9eb7123693f0e18801a5413eec61c955d3fd60e1d01e6",
+      "bytes": 8602
+    },
+    {
+      "component": "web3-economics",
+      "source_release": "economics-v1",
+      "path": "calculate.js",
+      "sha256": "a6b0186147da33cc13aa55ee3c8bd272343fdc895b0c56d7c4e2261c553055a8",
+      "bytes": 3648
+    },
+    {
+      "component": "web3-economics",
+      "source_release": "economics-v1",
+      "path": "server.js",
+      "sha256": "6d6cf77da162f20d04b16d64158c9f16e8ecc31f8ba162737422b61c88b5d3e0",
+      "bytes": 3697
+    },
+    {
+      "component": "web3-economics",
+      "source_release": "economics-v1",
+      "path": "README.md",
+      "sha256": "aa91fa39515b74670d08f6c1836a7f539d5598c9c3b626b486fb3f77a48b86a2",
+      "bytes": 2320
+    },
+    {
+      "component": "web3-economics",
+      "source_release": "economics-v1",
+      "path": "test.js",
+      "sha256": "910fe8016dbc7bcff003bb1f525f0ee335920805eb1d9265ca778a4c76b31b0e",
+      "bytes": 2880
+    },
+    {
+      "component": "web3-foundry",
+      "source_release": "foundry-mcp-v3",
+      "path": "server.js",
+      "sha256": "e422555b1926020e1bf776317e1f612a04a2b3517e3e98efdd1c8dbb1576bd36",
+      "bytes": 5227
+    },
+    {
+      "component": "web3-foundry",
+      "source_release": "foundry-mcp-v3",
+      "path": "README.md",
+      "sha256": "31ae901be958d5a24055d5e5ecb73e8f83ab23f568a6ebb0778e3dd20434ed2d",
+      "bytes": 4880
+    },
+    {
+      "component": "web3-foundry",
+      "source_release": "foundry-mcp-v3",
+      "path": "runner.test.js",
+      "sha256": "03bf943cbe0a2efca7048a8c3edc1757be9e6ca1092ed3606f4a6a8fd2643929",
+      "bytes": 4771
+    },
+    {
+      "component": "web3-foundry",
+      "source_release": "foundry-mcp-v3",
+      "path": "runner.js",
+      "sha256": "84a14504d797f47afb3ac4d274f726c302ceeaa6cae115461baf979a0287cbae",
+      "bytes": 5160
+    },
+    {
+      "component": "web3-evidence",
+      "source_release": "evidence-v1",
+      "path": "server.js",
+      "sha256": "eaaa15a9ba2563572a2244403e88c2e876c3e4aeee45560981200bce96835989",
+      "bytes": 6190
+    },
+    {
+      "component": "web3-evidence",
+      "source_release": "evidence-v1",
+      "path": "README.md",
+      "sha256": "340880a16f972bab0975724f494c846185590b5c38c10407335c2875726511e8",
+      "bytes": 1485
+    },
+    {
+      "component": "web3-evidence",
+      "source_release": "evidence-v1",
+      "path": "graph.js",
+      "sha256": "55a53307b1d9785b9c12f0fdfec95126ef6126d8eb07c7aafe73ad9d4d603a77",
+      "bytes": 5887
+    },
+    {
+      "component": "web3-evidence",
+      "source_release": "evidence-v1",
+      "path": "server.test.js",
+      "sha256": "ae4fe54fb78b9435d0ab43c32d74274cefa0cd1418f59bc733b0e453c6f42963",
+      "bytes": 3040
+    },
+    {
+      "component": "web3-evidence",
+      "source_release": "evidence-v1",
+      "path": "graph.test.js",
+      "sha256": "d6cdb6585872c18cf0ab8c528a4da8a53f928d665cdd22472e30e99949511443",
+      "bytes": 2613
+    },
+    {
+      "component": "web3-medusa",
+      "source_release": "medusa-mcp-v2",
+      "path": "server.js",
+      "sha256": "8001be8cced8549c4637da1e1b273b86c701fb09b8ca738d8b506622818932d2",
+      "bytes": 9987
+    },
+    {
+      "component": "web3-medusa",
+      "source_release": "medusa-mcp-v2",
+      "path": "README.md",
+      "sha256": "2c93a257eade14c940de2bdc5ec684616ce857793af11eda7716eb0fb477947d",
+      "bytes": 3754
+    },
+    {
+      "component": "web3-medusa",
+      "source_release": "medusa-mcp-v2",
+      "path": "server.test.js",
+      "sha256": "06410ed1bd61894e189c542f39cfcca8087bd2c75646ee0e949fb06196737636",
+      "bytes": 4391
+    },
+    {
+      "component": "web3-proxy",
+      "source_release": "proxy-v1",
+      "path": "README.md",
+      "sha256": "5e0b47711fa61c2c762dc76048500a746c113b84461a0c5af6d96eee89762ab4",
+      "bytes": 2356
+    },
+    {
+      "component": "web3-proxy",
+      "source_release": "proxy-v1",
+      "path": "src/server.js",
+      "sha256": "4491afc7cf8175a648ac70a26eb4bc81a0fb87835fdf32ac3d1f995f7ff09a39",
+      "bytes": 3791
+    },
+    {
+      "component": "web3-proxy",
+      "source_release": "proxy-v1",
+      "path": "src/decoder.js",
+      "sha256": "0086643f5d0b684cc50c8070a42b676595391ecc49cabf8d6e72cf4d34de2062",
+      "bytes": 3873
+    },
+    {
+      "component": "web3-proxy",
+      "source_release": "proxy-v1",
+      "path": "test/decoder.test.js",
+      "sha256": "42a22f7cbfd4822f590b48e1c41650bce2bd0955431d15e97d2a8e44af541fd3",
+      "bytes": 4824
+    },
+    {
+      "component": "web3-risk",
+      "source_release": "risk-v2",
+      "path": "server.js",
+      "sha256": "a289381daf138a0f7b4859040a03801aafa487b1c421c5380b85a33a619cbb3f",
+      "bytes": 2272
+    },
+    {
+      "component": "web3-risk",
+      "source_release": "risk-v2",
+      "path": "README.md",
+      "sha256": "5cb96cdf13d21ef4f9eda5d6f1eccf181bee651c6d1e99ba642124afefd29e53",
+      "bytes": 3213
+    },
+    {
+      "component": "web3-risk",
+      "source_release": "risk-v2",
+      "path": "transport.js",
+      "sha256": "d77135bb0b2a892ddc6e4ff466ed65251581fff0d80c0b80262180da87bc9181",
+      "bytes": 1283
+    },
+    {
+      "component": "web3-risk",
+      "source_release": "risk-v2",
+      "path": "transport.test.js",
+      "sha256": "7983737ffe86e169a8d41908e131fd854b9ca60bc2c8dff808deaa9c7a33d7ef",
+      "bytes": 1353
+    },
+    {
+      "component": "web3-risk",
+      "source_release": "risk-v2",
+      "path": "simulator.js",
+      "sha256": "622b0d35968135b8843c0558098e06c99414f84286723af99415f47bcfa3b9d6",
+      "bytes": 5670
+    },
+    {
+      "component": "web3-risk",
+      "source_release": "risk-v2",
+      "path": "simulator.test.js",
+      "sha256": "a05c7d0537673db1a95963a590e71349b55f25a719d2b337ce16c6e6ec340a3f",
+      "bytes": 4226
+    },
+    {
+      "component": "web3-flow",
+      "source_release": "flow-v1",
+      "path": "server.js",
+      "sha256": "cb1143f0929fe381036c8bd36415513205fba13b2e70de149bbd89c425fd84d8",
+      "bytes": 4169
+    },
+    {
+      "component": "web3-flow",
+      "source_release": "flow-v1",
+      "path": "flow.js",
+      "sha256": "28a5879dbca8ecc5bfca59be5f4c3df7b0f072ff24366d64df2b177058ca872c",
+      "bytes": 4942
+    },
+    {
+      "component": "web3-flow",
+      "source_release": "flow-v1",
+      "path": "README.md",
+      "sha256": "3162a0307062565f4312027f6aad50d7f0e0ca85f3daccde9411c154f1646e26",
+      "bytes": 2860
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "result.mjs",
+      "sha256": "c364ab54f5d681aa79d90ccfc65d83101c2d9088051e30012b48ba310aec427a",
+      "bytes": 215
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "README.md",
+      "sha256": "c8d3ba62638f540c94bf4182fdb460b261fcd53b3a663af73c8e16dc326de596",
+      "bytes": 4821
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "server.mjs",
+      "sha256": "89efcd7c2cdd5a29358fcf72834f990c7ea4f3f694bc1e75ae78fc35759030f3",
+      "bytes": 3202
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "validation.mjs",
+      "sha256": "a971edf684ed72bdd884c174c119710319cf21067f6aef43709a6d66b2874725",
+      "bytes": 3994
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "supervisor.mjs",
+      "sha256": "48783aad54e455880b562dd2efd30e8d875cfe3e46807dcdaa86b0a03db8c7a8",
+      "bytes": 1953
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "test/core.test.mjs",
+      "sha256": "8bf269b2068e61cd7f50ac10d4237b0c77dadeebd6565c4e9846ae572a7aece6",
+      "bytes": 4513
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "test/supervisor.test.mjs",
+      "sha256": "1d4de8573b2fae748dde95de9daa286ce776238b3b888afa43a9c2a7657b58a2",
+      "bytes": 1847
+    },
+    {
+      "component": "web3-project-solidity",
+      "source_release": "project-solidity-v3",
+      "path": "runner.mjs",
+      "sha256": "c893a9f11ac46663804ce0c7f8b438e50f1a5ba999ae2d5cd532ca326b42c082",
+      "bytes": 3048
+    },
+    {
+      "component": "web3-state-fixture",
+      "source_release": "state-fixture-v2",
+      "path": "server.js",
+      "sha256": "46e86efbbe7a1246e8a42361da25a6d60ffe10abb9e15929892d630512479c70",
+      "bytes": 8400
+    },
+    {
+      "component": "web3-state-fixture",
+      "source_release": "state-fixture-v2",
+      "path": "README.md",
+      "sha256": "8bebb0760da0699e9f4ced09fee32f81c9ae7111b637d4afc74ec970c39964c9",
+      "bytes": 3298
+    },
+    {
+      "component": "web3-state-fixture",
+      "source_release": "state-fixture-v2",
+      "path": "test.js",
+      "sha256": "9c91792e97a2ce1191d40de00dc2ce597e91cb2fb2a72041905da1a618188ae1",
+      "bytes": 6999
+    },
+    {
+      "component": "web3-fixture-bridge",
+      "source_release": "fixture-bridge-v1",
+      "path": "server.js",
+      "sha256": "bb103fdfb7d795d6cf22d2edd9f6b62738387647ec93bcccc8545a0eba7ca903",
+      "bytes": 3538
+    },
+    {
+      "component": "web3-fixture-bridge",
+      "source_release": "fixture-bridge-v1",
+      "path": "README.md",
+      "sha256": "0c0ba705d7630c11622116cc9d50ff3938950e9559c356720d32d506bddc3281",
+      "bytes": 2675
+    },
+    {
+      "component": "web3-fixture-bridge",
+      "source_release": "fixture-bridge-v1",
+      "path": "bridge.js",
+      "sha256": "771596d894ff3d088a10399317ee49aa06c437dc330add02fe77f5015ca0b2ea",
+      "bytes": 3291
+    },
+    {
+      "component": "web3-fixture-bridge",
+      "source_release": "fixture-bridge-v1",
+      "path": "fixture.js",
+      "sha256": "61445ff4e2abfe3a62a9a050b89805741477aee31e328687ef6bfbd5329cfe01",
+      "bytes": 5104
+    },
+    {
+      "component": "web3-fixture-bridge",
+      "source_release": "fixture-bridge-v1",
+      "path": "test.js",
+      "sha256": "3577c392dbb4b0b11bc32e34eba9db686fb92b40ac8d3a6f78cf8950912e0e37",
+      "bytes": 3055
+    },
+    {
+      "component": "web3-rpc-compare",
+      "source_release": "rpc-compare-v1",
+      "path": "server.js",
+      "sha256": "b0c60ad2faa01b9ab8cfe284295c6de705b66a5bc7d7cb291a89d05bd193a5d8",
+      "bytes": 3585
+    },
+    {
+      "component": "web3-rpc-compare",
+      "source_release": "rpc-compare-v1",
+      "path": "README.md",
+      "sha256": "5aa54466476443af4b72d18359790701d8f0540148f0c5b7c600a780fc0a7961",
+      "bytes": 3191
+    },
+    {
+      "component": "web3-rpc-compare",
+      "source_release": "rpc-compare-v1",
+      "path": "compare.js",
+      "sha256": "cd54f8074a9a92d9399d066ddcfa9c3d419750924ded81ef7a742b9a5c495d34",
+      "bytes": 2611
+    },
+    {
+      "component": "web3-rpc-compare",
+      "source_release": "rpc-compare-v1",
+      "path": "compare.test.js",
+      "sha256": "32bb4e0b7d59db12424b5229ba253e4c24b3d8044f061704360a1b7e5bb1287d",
+      "bytes": 3592
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "worker.test.mjs",
+      "sha256": "77a7c92ea573b7de58dfee3a5aa11ad18fc7eb5e6ccc6a235821aac796aee572",
+      "bytes": 1369
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "README.md",
+      "sha256": "d00c1736a72c50380be430fe90e88a6b4fa45ffb8ad1c9023a0b76e75f3cc170",
+      "bytes": 5729
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "server.mjs",
+      "sha256": "a32de13346cd65c7bb7454e62bc519ad330bb666d4610d7b832b53711ee45ed4",
+      "bytes": 6610
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "server.test.mjs",
+      "sha256": "2dd6d2d1852e39b3bd2e9e649b25518ff71c2dce46df0bccd67b595d41e8b199",
+      "bytes": 3264
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "supervisor.test.mjs",
+      "sha256": "c28dc00ed1943124bd229d15bc69a4a51a1adb9735fc8cd4bd886e20e26db248",
+      "bytes": 2188
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "supervisor.mjs",
+      "sha256": "3314833c48612dce087b537013aa35103e12794973e2807b4e8b307c411a09df",
+      "bytes": 2586
+    },
+    {
+      "component": "web3-browser-offline",
+      "source_release": "browser-offline-v3",
+      "path": "worker.cjs",
+      "sha256": "91371403e06b66cfd5f7cff9e53f19a6a36b8f6f5dfdb6cf303857e63d0622b4",
+      "bytes": 2628
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "README.md",
+      "sha256": "27925adb63f3cc0ff4ef40ea8352a0bbb45161cdf230bc04a2310c5e3304ae90",
+      "bytes": 6033
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "src/registry.mjs",
+      "sha256": "80c8c4bd48c55587b9adf3123a028bdbea5faff0bce5f7e4dca1aa4f653ce368",
+      "bytes": 3696
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "src/backend.mjs",
+      "sha256": "b45ed780bbb28e294f2889bf28ae494f6874d86865e9b9637a4cedcd48e19726",
+      "bytes": 9086
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "src/transport.mjs",
+      "sha256": "6aceae028cd5d372cd68338e01adaa15419d1b9a078c5d08407b54d7ba05f3a5",
+      "bytes": 4700
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "src/cli.mjs",
+      "sha256": "2e511f413f2dac787d9de4b372e3b850f644a64d43e404246a7fca5ea6ea64ed",
+      "bytes": 899
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "src/gateway.mjs",
+      "sha256": "a8330d0b5de5d7ef37a995c0061b61f14dd1fb86c96994d1c8d098222ca14b44",
+      "bytes": 9177
+    },
+    {
+      "component": "gateway",
+      "source_release": "lazy-gateway-v2",
+      "path": "test/gateway.test.mjs",
+      "sha256": "18c8e9f192dd3a9753e41e4f76c7820529e7e6457ba0408f9a4fd5be1626837b",
+      "bytes": 17697
+    }
+  ]
+}

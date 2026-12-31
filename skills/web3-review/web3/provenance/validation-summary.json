@@ -1,0 +1,123 @@
+{
+  "schema": "artex-web3-validation-summary/v2",
+  "version": "0.2.0",
+  "date": "2026-12-11",
+  "timezone": "Asia/Shanghai",
+  "node": "v24.21.0",
+  "inventory": {
+    "logicalModules": 28,
+    "backendTools": 86,
+    "offlineDefaultModules": 13,
+    "offlineDefaultTools": 27,
+    "methodSkills": 7,
+    "gatewayTools": [
+      "catalog",
+      "describe",
+      "execute"
+    ]
+  },
+  "windows": {
+    "native": true,
+    "rootTests": {
+      "tests": 356,
+      "pass": 355,
+      "fail": 0,
+      "skip": 1,
+      "skipReason": "Gateway POSIX SIGTERM case not applicable on Windows"
+    },
+    "static": "pass",
+    "offlineMcpSmoke": "pass; all default schemas plus extractor/Solana/TRON/Cosmos/node synthetic operations"
+  },
+  "distribution": {
+    "sourceOnly": true,
+    "status": "actual source artifact roundtrip passed",
+    "integrity": "exact per-entry manifest; optional independent full SHA256, not a signature",
+    "generatedHostConfig": "configure on actual execution host, not embedded in archive",
+    "testedArchiveSHA256": "5e0b3bfebeb1c5c318b4368a90ffd998c83ec914abaae0b904a01bd186155518",
+    "testedArchiveBytes": 468360,
+    "testedEntries": 312,
+    "acceptance": {
+      "unpack": "pass; exact manifest and gzip/USTAR checks",
+      "static": "pass",
+      "configure": "pass; 13 offline modules / 27 tools, no network or spawn",
+      "doctor": "pass; local files only, 7 skills / 5 entrypoints, liveHost not-performed",
+      "mcpSmoke": "pass; all default schemas plus extractor, Solana, TRON, Cosmos and node synthetic tools",
+      "rootTests": {
+        "tests": 356,
+        "pass": 355,
+        "fail": 0,
+        "skip": 1
+      }
+    },
+    "identityNote": "The tested archive includes the implementation and a pre-acceptance validation note. Final edits only record these results; final release integrity is the separately provided SHA256 sidecar, not a recursive self-hash inside this record.",
+    "repeatableVerification": {
+      "command": "node scripts/verify-distribution.mjs",
+      "status": "pass",
+      "scope": "source archive -> exact-manifest unpack -> static -> configure -> doctor -> actual default offline MCP discovery/calls; no ARTEX mutation"
+    }
+  },
+  "installer": {
+    "tests": 36,
+    "pass": 36,
+    "fail": 0,
+    "verification": "independent loopback HTTP mock and inspected host source, not live ARTEX",
+    "resources": "manifest-driven seven skills and web3_lazy; worker/pentest incremental only",
+    "liveHost": "not performed; credential vault locked"
+  },
+  "linux": {
+    "currentRelease": "not performed",
+    "historicalEvidence": "validation-summary-v0.1.0.json is historical only"
+  },
+  "scope": {
+    "productionManagementWrites": false,
+    "realModelRequests": false,
+    "realRPCCalls": false,
+    "nativeAnalyzerExecution": false,
+    "realBrowserLaunch": false,
+    "docker": false,
+    "wsl": false,
+    "hostedCIExecuted": false
+  },
+  "corrections": [
+    "Complete escaped MCP response frame checked, small bounded error and subsequent-call regression.",
+    "Source archive examples directory added and exact roundtrip regression included."
+  ],
+  "notes": [
+    "Counts include subtests and overlap scoped suites.",
+    "Offline source/config reviews are heuristics, not complete AST/dataflow audits or confirmed vulnerability findings.",
+    "158 research requirements are not claimed complete.",
+    "No current-release native Linux/live host support certification is implied by mock and Windows tests."
+  ],
+  "laterNativeAcceptance": {
+    "date": "2026-12-11",
+    "platform": "native Ubuntu22.04 x86_64",
+    "node": "v26.15.0",
+    "artex": "0.7.1-cachefix1",
+    "database": "dedicated PostgreSQL14",
+    "install": "actual management API passed",
+    "ownedUpgrade": "passed",
+    "liveUninstall": "not performed on delivered service",
+    "restartAndControllerLogin": "passed",
+    "modules": 28,
+    "backendTools": 86,
+    "skills": 7,
+    "executorUID": 10001,
+    "nativeControls": "Slither single/project, Foundry positive/negative, Medusa true/false exercised, offline script DOM marker, online blank page lifecycle all passed",
+    "linuxRegression": {
+      "tests": 357,
+      "pass": 356,
+      "fail": 0,
+      "skip": 1
+    },
+    "modelLimitations": [
+      "Preserved default official OpenCode API returns weekly usage exhausted; no paid balance enabled.",
+      "Preserved secondary models depend on unavailable old LAN gateway."
+    ],
+    "scope": {
+      "businessAudits": false,
+      "liveRpcProbes": false,
+      "docker": false,
+      "wsl": false
+    }
+  }
+}

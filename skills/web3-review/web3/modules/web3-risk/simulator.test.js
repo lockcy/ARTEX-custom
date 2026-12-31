@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {simulate} from './simulator.js';
+const asset=(symbol,collateral,debt,price,liquidationThreshold)=>({symbol,collateral,debt,price,liquidationThreshold});
+const sample={assets:[asset('ETH','2','0','100','0.8'),asset('USD','0','100','1','0')],path:[{label:'drop',prices:{ETH:'50',USD:'1'}},{label:'boundary',prices:{ETH:'62.5',USD:'1'}}]};
+test('baseline, scenario and exact boundary',()=>{const r=simulate(sample);assert.equal(r.baseline.collateralValue,'200.00000000');assert.equal(r.baseline.healthFactor,'1.60000000');assert.equal(r.path[0].liquidatable,true);assert.equal(r.path[1].liquidatable,false);assert.deepEqual(r.liquidationThresholds[0],{symbol:'ETH',status:'boundary',price:'62.50000000',liquidationSide:'below'});assert.equal(r.liquidationThresholds[1].liquidationSide,'above')});
+test('rounding, negative net value, zero debt',()=>{const r=simulate({assets:[asset('A','1','0','0.000000005','1')],path:[]});assert.equal(r.baseline.collateralValue,'0.00000001');assert.equal(r.baseline.healthFactor,null);assert.equal(r.baseline.liquidatable,false);const n=simulate({assets:[asset('A','0','1','0.000000005','0')],path:[]});assert.equal(n.baseline.netValue,'-0.00000001')});
+test('reject invalid data and enforce bounds',()=>{for(const val of [1,'1e2','-1','01','0.1234567890123456789'])assert.throws(()=>simulate({assets:[asset('A',val,'0','1','1')],path:[]}));assert.throws(()=>simulate({...sample,path:[{label:'x',prices:{ETH:'1'}}]}));assert.throws(()=>simulate({assets:Array(33).fill(sample.assets[0]),path:[]}));assert.throws(()=>simulate({assets:[asset('A','1','0','1','1.1')],path:[]}))});
+test('stdio MCP handshake, request handling and error',()=>{const msgs=[{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26'}},{jsonrpc:'2.0',method:'notifications/initialized'},{jsonrpc:'2.0',id:2,method:'tools/list'},{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'simulate',arguments:sample}},{jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'simulate',arguments:{}}}];const p=spawnSync(process.execPath,['server.js'],{cwd:new URL('.',import.meta.url),input:msgs.map(JSON.stringify).join('\n')+'\n',encoding:'utf8'});assert.equal(p.status,0);assert.equal(p.stderr,'');const lines=p.stdout.trim().split('\n').map(JSON.parse);assert.equal(lines.length,4);assert.equal(lines[0].result.protocolVersion,'2025-03-26');assert.equal(lines[1].result.tools[0].name,'simulate');assert.equal(lines[2].result.structuredContent.path[0].liquidatable,true);assert.equal(lines[3].result.isError,true)});
+
+test('special symbol names are ordinary keys without prototype pollution',()=>{const prices=JSON.parse('{"__proto__":"2","constructor":"3","prototype":"4"}');const assets=['__proto__','constructor','prototype'].map(symbol=>asset(symbol,'1','0','1','1'));const r=simulate({assets,path:[{label:'special',prices}]});assert.equal(r.path[0].collateralValue,'9.00000000');assert.equal({}.polluted,undefined);assert.ok(r.modelAssumptions.some(s=>s.includes('no market or on-chain verification')))});
+
+test('threshold sides respect nonnegative price domain and zero debt caveat',()=>{
+ const calc=assets=>simulate({assets,path:[]}).liquidationThresholds[0];
+ const negative=calc([asset('A','1','0','1','1'),asset('B','1','0','1','1')]);assert.equal(negative.status,'no_nonnegative_boundary');assert.equal(negative.liquidationSide,'none');
+ const zero=calc([asset('A','1','0','1','1')]);assert.equal(zero.status,'boundary_no_dangerous_nonnegative_side');assert.equal(zero.price,'0.00000000');assert.equal(zero.liquidationSide,'none');assert.match(zero.caveat,/Debt value.*zero/);
+ const debt=calc([asset('A','0','1','1','0')]);assert.equal(debt.status,'boundary');assert.equal(debt.liquidationSide,'above');assert.match(debt.caveat,/health factor is undefined/);
+ const constant=calc([asset('A','0','0','1','0')]);assert.equal(constant.status,'all_prices_at_boundary');assert.equal(constant.liquidationSide,'none');
+ const general=simulate({assets:[asset('A','0','0','1','0')],path:[]});assert.ok(general.modelAssumptions.some(x=>x.includes('where debt value is zero')));
+});

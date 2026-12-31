@@ -1,0 +1,16 @@
+{
+  "name": "web3-lazy-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs",
+    "test": "node --test test/gateway.test.mjs"
+  },
+  "bin": {
+    "web3-lazy-gateway": "src/cli.mjs"
+  }
+}

@@ -1,0 +1,10 @@
+ARTEX-Web3 capability pack
+
+This repository packages Web3 adapters and a lazy MCP gateway developed for the ARTEX integration described in docs/PROVENANCE.md. It is not an official ARTEX upstream release. No original deployment credentials, database snapshots, wallet keys, business tasks or third-party toolchain binaries are included.
+
+Host references:
+- ARTEX source baseline: https://github.com/BaaRai/ARTEX/tree/6479ed70f339057118e32b93df238850eed658b7
+- Effective Norma dependency: https://github.com/BaaRai/Norma/tree/v0.4.13
+- Host code and included derived material are distributed under GNU AGPL version 3; see LICENSE. Retain attribution and review the obligations for modified network-facing host deployments.
+
+External optional programs (not vendored) retain their own licenses: Foundry, Solidity/solc, Slither, crytic-compile, Medusa, Playwright, Chromium, Playwright MCP, bubblewrap and util-linux. Tool/version references do not grant redistribution rights or certify those programs. See docs/DEPENDENCIES.md and docs/PROVENANCE.md.
