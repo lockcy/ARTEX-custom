@@ -399,6 +399,10 @@ var builtinSkillVisibility = map[string][]string{
 	// Known-CVE lookup against existing public data (no requests to the target).
 	// Needs the shodan-lookup MCP, which ships disabled until configured.
 	"cve-lookup": {"worker", "auto"},
+	// Offline web3 / smart-contract review. Gates the web3_lazy MCP (schema.sql §F),
+	// whose 13 modules run fully offline (no chain/RPC requests). Loaded on demand
+	// for contract/on-chain targets; the gateway spawns only when this skill fires.
+	"web3-review": {"worker"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

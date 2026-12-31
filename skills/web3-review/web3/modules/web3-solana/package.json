@@ -1,0 +1,19 @@
+{
+  "name": "@artex/web3-solana",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline Solana observation inspection tools for the ARTEX multi-chain add-on.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./tools.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test ../../test/solana/*.test.mjs"
+  },
+  "dependencies": {}
+}

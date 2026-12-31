@@ -1,0 +1,13 @@
+{
+  "name": "artex-tron",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": "./tools.mjs",
+  "scripts": {
+    "test": "node --test ../../test/tron/*.test.mjs"
+  }
+}

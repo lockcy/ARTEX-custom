@@ -1,0 +1,230 @@
+{
+  "schema": "artex-web3-toolchain-requirements/v1",
+  "kind": "documentation-only-requirements",
+  "verifiedDocumentationDate": "2026-12-11",
+  "verifiedDocumentationTimeZone": "Asia/Shanghai",
+  "scope": "Expected source-code paths and operator-selected dependency versions; not an installed inventory, SBOM, package lock, binary signature, or automatic installer.",
+  "policy": {
+    "bundleThirdPartyBinaries": false,
+    "autoDownload": false,
+    "autoInstall": false,
+    "autoExecuteDownloads": false,
+    "docker": false,
+    "wsl": false,
+    "requiredOptionalRuntime": "native-linux",
+    "failClosed": true
+  },
+  "node": {
+    "rootMinimum": "^24.0.0 || ^26.0.0",
+    "supportedMajors": [
+      24,
+      26
+    ],
+    "defaultOfflineModulesRequire": "Node.js builtins only; no npm dependencies, native tools or browsers",
+    "historicalModuleMinimums": "Older deployment notes mentioning 18/20 or an earlier 22+ suggestion do not establish current whole-repository support."
+  },
+  "defaultOfflineModules": [
+    "web3_offline",
+    "web3_economics",
+    "web3_evidence",
+    "web3_proxy",
+    "web3_risk",
+    "web3_flow",
+    "web3_state_fixture",
+    "web3_fixture_bridge",
+    "web3_rpc_compare",
+    "web3_solana",
+    "web3_tron",
+    "web3_cosmos",
+    "web3_node_review"
+  ],
+  "native": {
+    "configRootField": "toolchainRoot",
+    "environmentRoot": "WEB3_ROOT",
+    "rootPolicy": "Canonical absolute, administrator-controlled trusted directory, not caller-writable; exact versioned child directories.",
+    "toolchains": [
+      {
+        "name": "slither-analyzer",
+        "version": "0.11.6",
+        "directory": "WEB3_ROOT/toolchains/slither-0.11.6",
+        "interpreters": [
+          "bin/python",
+          "bin/python3"
+        ],
+        "pythonMinimum": "3.10",
+        "requiredContents": "Complete venv including compatible crytic-compile, package dependencies, Python standard library/shared-library availability in allowed mounts.",
+        "installationRecommendation": "python3 -m venv at the final canonical path, then that venv bin/python -m pip install slither-analyzer==0.11.6; not system pip.",
+        "upstreamDocumentation": "https://raw.githubusercontent.com/crytic/slither/0.11.6/README.md",
+        "releaseUrl": "https://github.com/crytic/slither/releases/tag/0.11.6",
+        "assetSha256": null,
+        "verificationStatus": "Official versioned README fetched; no package artifact downloaded or verified."
+      },
+      {
+        "name": "solc",
+        "version": "0.8.30",
+        "directory": "WEB3_ROOT/toolchains/solc-0.8.30",
+        "executable": "solc",
+        "requiredFlavor": "Native Linux solc; npm solcjs is not a compatible replacement.",
+        "upstreamDocumentation": "https://docs.soliditylang.org/en/v0.8.30/installing-solidity.html#static-binaries",
+        "checksumIndex": "https://binaries.soliditylang.org/linux-amd64/list.json",
+        "checksumIndexStatus": "Reference only; not fetched. Select the exact version/build/platform and compare official sha256/keccak256 before execution.",
+        "assetSha256": null,
+        "verificationStatus": "Official versioned installation documentation fetched; no binary or index downloaded."
+      },
+      {
+        "name": "medusa",
+        "version": "v1.5.1",
+        "directory": "WEB3_ROOT/toolchains/medusa-v1.5.1",
+        "executable": "medusa",
+        "requiredOtherToolchains": [
+          "slither-0.11.6",
+          "solc-0.8.30",
+          "foundry-v1.10.1"
+        ],
+        "upstreamDocumentation": "https://raw.githubusercontent.com/crytic/medusa/v1.5.1/README.md",
+        "releaseUrl": "https://github.com/crytic/medusa/releases/tag/v1.5.1",
+        "assetSha256": null,
+        "verificationStatus": "Official release page and versioned README fetched; asset name, checksum and signature not verified."
+      },
+      {
+        "name": "foundry",
+        "version": "v1.10.1",
+        "directory": "WEB3_ROOT/toolchains/foundry-v1.10.1",
+        "executable": "forge",
+        "upstreamDocumentation": "https://www.getfoundry.sh/introduction/installation.md",
+        "releaseUrl": "https://github.com/foundry-rs/foundry/releases/tag/v1.10.1",
+        "verificationDocumentation": "https://www.getfoundry.sh/introduction/verifying-releases.md",
+        "assetSha256": null,
+        "verificationStatus": "Official release page and installation/attestation instructions fetched; no archive or binary downloaded/verified."
+      }
+    ],
+    "interpreterMounts": [
+      {
+        "moduleId": "web3_project_solidity",
+        "sandboxLayout": "Original absolute slither and solc paths are preserved by read-only binds.",
+        "relocationClaim": "Do not report bwrap itself as relocating this venv; all external standard/shared libraries still need allowed mount coverage.",
+        "source": "modules/web3-project-solidity/runner.mjs"
+      },
+      {
+        "moduleId": "web3_solidity",
+        "sandboxLayout": "Toolchains root remapped to /opt/toolchains.",
+        "relocationClaim": "Arbitrary venv relocatability is not guaranteed; validate target Linux interpreter/package layout.",
+        "source": "modules/web3-solidity/server.js"
+      },
+      {
+        "moduleId": "web3_medusa",
+        "sandboxLayout": "Selected roots remapped to /tools/medusa, /tools/foundry, /tools/solc, /tools/slither.",
+        "relocationClaim": "Fixed wrappers use /tools/slither/bin/python3 -m modules, bypassing entry-script shebangs but not proving arbitrary venv relocatability.",
+        "source": "modules/web3-medusa/server.js"
+      }
+    ],
+    "systemPaths": {
+      "bwrap": "/usr/bin/bwrap",
+      "prlimit": "/usr/bin/prlimit",
+      "taskset": "/usr/bin/taskset",
+      "flock": "/usr/bin/flock"
+    },
+    "medusaLock": "WEB3_ROOT/medusa.lock",
+    "foundryOverrides": {
+      "allowedConfigEnvKeys": [
+        "FOUNDRY_FORGE",
+        "FOUNDRY_SOLC",
+        "FOUNDRY_BWRAP",
+        "FOUNDRY_PRLIMIT"
+      ],
+      "absolutePathsOnly": true,
+      "forgeDefault": "WEB3_ROOT/toolchains/foundry-v1.10.1/forge",
+      "solcDefault": "WEB3_ROOT/toolchains/solc-0.8.30/solc",
+      "bwrapDefault": "/usr/bin/bwrap",
+      "prlimitDefault": "/usr/bin/prlimit",
+      "scope": "Only the standalone Foundry runner; not arbitrary analyzer executable overrides."
+    }
+  },
+  "offlineBrowser": {
+    "moduleId": "web3_browser_offline",
+    "configRootField": "web3BrowserRoot",
+    "environmentRoot": "WEB3_BROWSER_ROOT",
+    "separateFromNativeToolchainRoot": true,
+    "packagePath": "WEB3_BROWSER_ROOT/node_modules/playwright",
+    "browsersPath": "WEB3_BROWSER_ROOT/browsers",
+    "packageVersion": null,
+    "apiMinimumVersion": "1.48",
+    "requiredApi": "BrowserContext.routeWebSocket",
+    "packageVersionStatus": "No exact offline Playwright pin was established from deployment source. Operator must select and lock one reviewed version and its matching Chromium; API minimum is not a tested compatibility range.",
+    "lock": {
+      "path": "WEB3_BROWSER_ROOT/.web3-browser-offline.lock",
+      "type": "regular file",
+      "owner": "service UID",
+      "mode": "0600",
+      "linkCount": 1,
+      "purpose": "Runtime advisory flock; not the npm dependency lockfile.",
+      "lifecycle": "Precreate on trusted local filesystem; do not delete/replace while any instance is running."
+    },
+    "sandboxMount": "/opt/playwright",
+    "sandboxPackagePath": "/opt/playwright/node_modules/playwright",
+    "sandboxBrowsersPath": "/opt/playwright/browsers",
+    "systemNode": "/usr/bin/node",
+    "systemPaths": [
+      "/usr/bin/bwrap",
+      "/usr/bin/prlimit",
+      "/usr/bin/flock"
+    ],
+    "chromiumSandbox": true,
+    "upstreamDocumentation": "https://playwright.dev/docs/browsers",
+    "assetSha256": null,
+    "verificationStatus": "Browser provisioning documentation fetched; no browser/dependency tree installed or tested."
+  },
+  "onlineBrowser": {
+    "moduleId": "web3_browser",
+    "configObject": "onlineBrowser",
+    "requiredAbsolutePathFields": [
+      "mcpCli",
+      "executablePath",
+      "browsersPath",
+      "workDir"
+    ],
+    "optionalProxyField": "proxy",
+    "requiredWorkDirMode": "0700",
+    "package": "@playwright/mcp",
+    "version": "0.0.83",
+    "expectedCliSuffix": "node_modules/@playwright/mcp/cli.js",
+    "officialPackageDependencies": {
+      "playwright": "1.64.0-alpha-1790635538000",
+      "playwright-core": "1.64.0-alpha-1790635538000"
+    },
+    "upstreamReadme": "https://raw.githubusercontent.com/microsoft/playwright-mcp/v0.0.83/README.md",
+    "upstreamPackageMetadata": "https://raw.githubusercontent.com/microsoft/playwright-mcp/v0.0.83/package.json",
+    "launcherSource": "modules/web3-browser/launch.mjs",
+    "fixedFlags": [
+      "--headless",
+      "--sandbox",
+      "--isolated",
+      "--block-service-workers",
+      "--no-webmcp",
+      "--idle-timeout",
+      "60000",
+      "--timeout-navigation",
+      "20000",
+      "--timeout-action",
+      "10000",
+      "--image-responses",
+      "omit",
+      "--output-max-size",
+      "52428800"
+    ],
+    "nodeMaxOldSpaceSizeMiB": 256,
+    "skipBrowserDownload": true,
+    "cleanChildEnvironment": true,
+    "allToolScopeEnforcement": false,
+    "readOnly": false,
+    "assetSha256": null,
+    "verificationStatus": "Versioned official README/metadata fetched. CLI fields documented upstream; fixed values/allowlist/wrapper derive from local deployment packaging. No npm artifact/browser/online call executed."
+  },
+  "provenance": {
+    "sourceInventory": "provenance/source-manifest.json",
+    "note": "Source release labels and source SHA-256 inventory authenticate neither upstream binary releases nor current installed toolchains.",
+    "documentation": "docs/REFERENCES.md",
+    "nativeLinuxIntegrationVerified": false,
+    "eip1967OfficialBodyFetch": "Attempted but unsuccessful; specification links retained as reference, local decoder behavior is code-backed."
+  }
+}

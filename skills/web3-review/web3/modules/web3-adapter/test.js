@@ -1,0 +1,51 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from './server.js';
+import {extract} from './extract.js';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+test('extracts candidate occurrences without executing text',()=>{
+  const text = '<a href="https://example.com/x">x</a> chainId: "0x89"; chainId=1; 0x1234567890123456789012345678901234567890; globalThis.pwned=true';
+  const r=extract(text);
+  assert.equal(r.urls[0].value,'https://example.com/x');
+  assert.equal(r.addresses[0].checksum,'unchecked');
+  assert.deepEqual(r.chainIds.map(x=>x.decimal),['137','1']);
+  assert.equal(text.slice(r.addresses[0].offset,r.addresses[0].offset+42),r.addresses[0].value);
+  assert.equal(globalThis.pwned,undefined);
+  assert.equal(extract('0x12345678901234567890123456789012345678901').addresses.length,0);
+});
+test('caps candidate output',()=>{const r=extract('chainId:1; '.repeat(1001)); assert.equal(r.chainIds.length,1000); assert.equal(r.truncated,true);});
+test('bounds chain id conversion',()=>{const r=extract('chainId:'+'9'.repeat(200000));assert.equal(r.chainIds.length,0);assert.equal(r.truncated,true);});
+test('candidate URL drops query and rejects credentials',()=>{const r=extract('https://user:pw@example.com/a https://example.com/path?key=secret#frag');assert.equal(r.urls.length,1);assert.equal(r.urls[0].value,'https://example.com/path');});
+test('stdio rejects oversized line then recovers',()=>{
+ const input='x'.repeat(1048577)+'\n'+JSON.stringify({jsonrpc:'2.0',id:7,method:'ping'});
+ const p=spawnSync(process.execPath,[fileURLToPath(new URL('./stdio.js',import.meta.url))],{input,encoding:'utf8'});
+ const rows=p.stdout.trim().split('\n').map(JSON.parse);assert.equal(rows[0].error.code,-32700);assert.equal(rows[1].id,7);
+});
+test('streamable HTTP session lifecycle and guards',async t=>{
+  const server=createServer(); await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve)); t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const url='http://127.0.0.1:'+server.address().port+'/mcp';
+  const base={'content-type':'application/json','accept':'application/json, text/event-stream'};
+  const call=(message,headers={})=>fetch(url,{method:'POST',headers:{...base,...headers},body:typeof message==='string'?message:JSON.stringify(message)});
+  const rpc=(id,method,params)=>({jsonrpc:'2.0',id,method,...(params===undefined?{}:{params})});
+  let r=await call(rpc(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}}));
+  assert.equal(r.status,200); const sid=r.headers.get('mcp-session-id'); assert.ok(sid); assert.equal((await r.json()).result.protocolVersion,'2025-06-18');
+  const h={'mcp-session-id':sid,'mcp-protocol-version':'2025-06-18'};
+  r=await call(rpc(2,'tools/list'),h); assert.equal((await r.json()).error.code,-32002);
+  r=await call({jsonrpc:'2.0',method:'notifications/initialized'},h); assert.equal(r.status,202);
+  r=await call(rpc(3,'tools/list'),h); assert.equal((await r.json()).result.tools[0].name,'extract_candidates');
+  r=await call(rpc(4,'tools/call',{name:'extract_candidates',arguments:{text:'https://example.com chainId: 0x1'}}),h); const result=(await r.json()).result; assert.equal(result.structuredContent.chainIds[0].decimal,'1');
+  r=await call(rpc(5,'tools/call',{name:'scan_network',arguments:{url:'https://example.com'}}),h); assert.equal((await r.json()).error.code,-32602);
+  r=await call(rpc(6,'tools/call',{name:'extract_candidates',arguments:{text:'',url:'https://example.com'}}),h); assert.equal((await r.json()).error.code,-32602);
+  assert.equal((await call('{',h)).status,400);
+  assert.equal((await call(rpc(7,'tools/list'),{...h,origin:'https://evil.example'})).status,403);
+  const {request}=await import('node:http');
+  const hostStatus=await new Promise((resolve,reject)=>{const req=request(url,{method:'POST',headers:{...base,...h,host:'evil.example'}},res=>{res.resume(); resolve(res.statusCode);}); req.on('error',reject); req.end(JSON.stringify(rpc(7,'tools/list')));});
+  assert.equal(hostStatus,403);
+  assert.equal((await call(rpc(7,'tools/list'),{...h,'mcp-protocol-version':'wrong'})).status,400);
+  assert.equal((await call(' '.repeat(1024*1024+1),h)).status,413);
+  assert.equal((await fetch(url,{method:'GET',headers:h})).status,405);
+  assert.equal((await fetch(url,{method:'DELETE',headers:h})).status,204);
+  assert.equal((await call(rpc(8,'tools/list'),h)).status,404);
+});

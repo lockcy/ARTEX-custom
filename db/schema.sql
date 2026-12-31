@@ -896,6 +896,14 @@ INSERT INTO mcp_servers (name, transport, url, env, enabled)
 VALUES ('ScopeSentry', 'http', NULL, '{"X-API-Key":""}', false)
 ON CONFLICT (name) DO NOTHING;
 
+-- web3-review 技能的离线合约审计网关（lazy gateway）。stdio 由技能目录内的启动器
+-- 拉起，启动器自带 registry 生成（纯离线、零网络请求）。该服务器默认由 web3-review
+-- 技能门控（见 builtinSkillVisibility），对普通任务不可见，仅在加载该技能时解锁。
+-- 仅在缺失时插入，绝不覆盖用户已改的配置（schema.sql 每次启动都会 Exec）。
+INSERT INTO mcp_servers (name, transport, command, args, enabled)
+VALUES ('web3_lazy', 'stdio', 'bash', '["/app/skills/web3-review/start-mcp.sh"]', true)
+ON CONFLICT (name) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS mcp_tools_cache (
     id            BIGSERIAL PRIMARY KEY,
     server_id     BIGINT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,

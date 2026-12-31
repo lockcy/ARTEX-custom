@@ -1,0 +1,12 @@
+{
+  "name": "@artex-web3/cosmos",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Bounded Node builtin-only offline Cosmos and CosmWasm observation adapter",
+  "exports": "./index.mjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,63 @@
+{
+  "version": 2,
+  "nodeAbsolute": "/absolute/operator/node",
+  "modules": {
+    "web3_discovery": false,
+    "web3_ethereum": false,
+    "web3_bsc": false,
+    "web3_base": false,
+    "web3_arbitrum": false,
+    "web3_solidity": false,
+    "web3_project_solidity": false,
+    "web3_foundry": false,
+    "web3_medusa": false,
+    "web3_browser_offline": false,
+    "web3_browser": false,
+    "web3_solana_rpc": false,
+    "web3_tron_rpc": false,
+    "web3_cosmos_rpc": false,
+    "web3_comet_rpc": false
+  },
+  "toolchainRoot": "/absolute/operator/web3-toolchains",
+  "web3BrowserRoot": "/absolute/operator/offline-browser",
+  "rpc": {
+    "web3_ethereum": {
+      "endpoint": "https://ethereum-rpc.publicnode.com/"
+    },
+    "web3_bsc": {
+      "endpoint": "https://bsc-rpc.publicnode.com/"
+    },
+    "web3_base": {
+      "endpoint": "https://base-rpc.publicnode.com/"
+    },
+    "web3_arbitrum": {
+      "endpoint": "https://arbitrum-one-rpc.publicnode.com/"
+    }
+  },
+  "env": {
+    "FOUNDRY_FORGE": "/absolute/operator/web3-toolchains/toolchains/foundry-v1.10.1/forge",
+    "FOUNDRY_SOLC": "/absolute/operator/web3-toolchains/toolchains/solc-0.8.30/solc",
+    "FOUNDRY_BWRAP": "/usr/bin/bwrap",
+    "FOUNDRY_PRLIMIT": "/usr/bin/prlimit"
+  },
+  "onlineBrowser": {
+    "mcpCli": "/absolute/operator/online-browser/node_modules/@playwright/mcp/cli.js",
+    "executablePath": "/absolute/operator/online-browser/browsers/chromium/chrome",
+    "browsersPath": "/absolute/operator/online-browser/browsers",
+    "workDir": "/absolute/operator/online-browser/private-work"
+  },
+  "chainRpc": {
+    "web3_solana_rpc": {
+      "endpoint": "https://solana-rpc.operator-host.com/"
+    },
+    "web3_tron_rpc": {
+      "endpoint": "https://tron-rpc.operator-host.com/"
+    },
+    "web3_cosmos_rpc": {
+      "endpoint": "https://cosmos-rpc.operator-host.com/"
+    },
+    "web3_comet_rpc": {
+      "endpoint": "https://comet-rpc.operator-host.com/"
+    }
+  }
+}

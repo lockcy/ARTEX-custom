@@ -1,0 +1,16 @@
+# Secrets, state and generated dependencies
+.env
+.env.*
+!.env.example
+*.local.json
+.runtime/
+.state/
+.artifacts/
+coverage/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
