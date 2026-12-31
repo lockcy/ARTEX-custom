@@ -299,6 +299,15 @@ ON CONFLICT (name) DO NOTHING`,
 		`["@playwright/mcp","--browser","chromium","--headless","--no-sandbox","--ignore-https-errors","--isolated"]`); err != nil {
 		return fmt.Errorf("seed browser mcp: %w", err)
 	}
+	// Browser MCP used by the browser-ctl skill. Its code and dependencies are baked
+	// into the sandbox image; tools stay hidden until an agent loads the skill.
+	if _, err := d.Exec(`
+INSERT INTO mcp_servers(name, transport, command, args, env, enabled)
+VALUES ('browser-ctl', 'stdio', 'python3', $1, '{}', true)
+ON CONFLICT (name) DO NOTHING`,
+		`["-B","/app/skills/browser-ctl/mcp_server.py"]`); err != nil {
+		return fmt.Errorf("seed browser-ctl mcp: %w", err)
+	}
 	// CVE lookup MCP used by the cve-lookup skill. Ships disabled with an empty token
 	// and an empty domain allowlist: an operator fills those in and enables it.
 	if _, err := d.Exec(`
@@ -396,6 +405,8 @@ var builtinSkillVisibility = map[string][]string{
 	// Detection-only playbook; the worker/planner prompts require loading it for
 	// JSON endpoints on Java or unknown stacks.
 	"fastjson-hunt": {"mainagent", "worker", "auto", "pentest", "retester"},
+	// Real-browser work; the worker prompt routes to it.
+	"browser-ctl": {"worker", "auto", "pentest"},
 	// Known-CVE lookup against existing public data (no requests to the target).
 	// Needs the shodan-lookup MCP, which ships disabled until configured.
 	"cve-lookup": {"worker", "auto"},

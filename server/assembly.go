@@ -89,7 +89,7 @@ func wireAgentAugment(pg *db.DB, skillDir, defaultWorkDir string, hostTools func
 				if mcpWorkDir == "" {
 					mcpWorkDir = defaultWorkDir
 				}
-				cl, err := connectMCP(ctx, m, mcpWorkDir)
+				cl, err := connectMCP(ctx, m, mcpWorkDir, defaultWorkDir)
 				if err != nil {
 					log.Printf("[mcp] %s 连接失败: %v", m.Name, err)
 					continue

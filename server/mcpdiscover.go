@@ -81,11 +81,18 @@ func resolveStdioMCPCommand(command string, args []string) (string, []string) {
 
 // connectMCP dials one MCP server per its transport. Callers must Close the client.
 // workDir sets the subprocess working directory for stdio MCP servers when non-empty.
-func connectMCP(ctx context.Context, m *db.MCPServer, workDir string) (mcpClient, error) {
+// dataDir is the control plane's data directory, used by built-in host-side servers.
+func connectMCP(ctx context.Context, m *db.MCPServer, workDir, dataDir string) (mcpClient, error) {
 	switch m.Transport {
 	case "stdio":
 		if m.Command == "" {
 			return nil, fmt.Errorf("stdio 传输缺少命令")
+		}
+		if isBuiltinShodanMCP(m.Name, jsonStrSlice(m.Args)) {
+			return newShodanMCPClient(ctx, dataDir, jsonStrMap(m.Env))
+		}
+		if err := checkBrowserCtlAvailable(m.Name, jsonStrSlice(m.Args)); err != nil {
+			return nil, err
 		}
 		cmd, args := resolveStdioMCPCommand(m.Command, jsonStrSlice(m.Args))
 		return newStdioMCPClient(ctx, m.Name, workDir, cmd, jsonStrMap(m.Env), args...)
@@ -121,7 +128,7 @@ func (s *Server) discoverAndCacheMCP(ctx context.Context, m *db.MCPServer) error
 			}()
 		}
 	}
-	cl, err := connectMCP(ctx, m, workDir)
+	cl, err := connectMCP(ctx, m, workDir, s.m.dir)
 	if err != nil {
 		return err
 	}

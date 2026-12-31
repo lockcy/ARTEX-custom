@@ -45,6 +45,7 @@ def test_resolve_dir_creates_and_honours_absolute(tmp_path, monkeypatch):
     assert config.resolve_dir({"evidence_dir": target}, "evidence_dir", "evidence") == target
     assert os.path.isdir(target)
     # 留空时落 APP_DIR 子目录：把 APP_DIR 指到 tmp，别在技能目录里造垃圾
+    monkeypatch.delenv("ARTEX_BROWSER_STATE_DIR", raising=False)
     monkeypatch.setattr(config, "APP_DIR", str(tmp_path))
     fallback = config.resolve_dir({}, "evidence_dir", "evidence_fallback")
     assert fallback == str(tmp_path / "evidence_fallback")
@@ -92,3 +93,11 @@ def test_capture_types_include_document_by_default():
     assert "document" in cfg["capture_types"], cfg["capture_types"]
     assert {"xhr", "fetch"} <= set(cfg["capture_types"])
     assert config.DEFAULTS["capture_types"] == cfg["capture_types"]
+
+
+def test_resolve_dir_uses_state_dir(tmp_path, monkeypatch):
+    """沙箱镜像里技能目录只读，产物必须落到 ARTEX_BROWSER_STATE_DIR。"""
+    monkeypatch.setenv("ARTEX_BROWSER_STATE_DIR", str(tmp_path / "state"))
+    got = config.resolve_dir({}, "evidence_dir", "evidence")
+    assert got == str(tmp_path / "state" / "evidence")
+    assert os.path.isdir(got)

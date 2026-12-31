@@ -26,7 +26,8 @@ import time
 from typing import Any, Dict, Optional, Tuple
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-PROFILES_DIR = os.path.join(APP_DIR, "profiles")
+PROFILES_DIR = (os.environ.get("ARTEX_BROWSER_PROFILES_DIR")
+                or os.path.join(os.environ.get("ARTEX_BROWSER_STATE_DIR") or APP_DIR, "profiles"))
 
 PORT_BASE = 47830
 PORT_SPAN = 200

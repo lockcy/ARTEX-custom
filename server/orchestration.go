@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -710,8 +712,9 @@ func (s *Server) seedOrchestrationTools() {
 	s.reseedGoalsPrompt()             // goals 提示词加入「抽操作约束」步 → 旧库追加一版新默认(一次性)
 	s.reseedAutoPrompt()              // auto 提示词加入 resume_task/set_task_goals/add_task_intent 与原地继续原则(一次性)
 	s.reseedMainAgentPrompt()         // mainagent 提示词加入 resume_task 引导(一次性)
-	s.reseedPlannerPrompt()           // planner 提示词:方法论增强(定档/槽位/证据/链合成/韧性,一次性)
-	s.reseedWorkerPrompt()            // worker 提示词:方法论增强(即时提交/槽位/交接/压缩前落库,一次性)
+	// 默认正文有变化就同步（按内容哈希，不靠手工 flag）
+	s.syncDefaultPrompt("planner")
+	s.syncDefaultPrompt("worker")
 	s.seedReporterAgent()             // 预置「报告撰写」agent + 工具绑定 + finding 触发器(一次性)
 	s.upgradeReporterTriggerMessage() // 老库补迁移:让 reporter 回传 evidence_version(一次性)
 	s.migrateReporterWorkflow()       // 修复旧库残留的 reproduction 工具/提示词绑定
@@ -926,66 +929,55 @@ func (s *Server) reseedAutoPrompt() {
 	log.Printf("[prompts] auto 提示词已追加新默认版本(加入 resume_task/set_task_goals/add_task_intent,一次性)")
 }
 
-// reseedPlannerPrompt 把 planner 提示词刷成【当前代码默认】——本次为「攻击编排」方法论增强:在原决策流程
-// 之上补充定档先行、槽位模型(未消费槽位不得收尾)、证据双轨(C/W 级)、假设登记、面优先级评分、黑盒信号→打法、
-// 百战不疲韧性规则与深度判据,并把范围纪律收紧为「不默认按根域扩张」。方法论取自第三方 armament 框架,已去掉其
-// 凭据窃取 goal 口径、Windows PowerShell 规则、四类业务模板与不存在的 skill 引用。每次默认有实质变更就 bump 下面的
-// flag 让存量旧库再刷一次。SeedPromptIfEmpty 首插入only,旧库已有版本收不到,故用版本管理【追加一个新版本】并切过去
-// (ResetPromptToDefault),旧版本仍保留在历史里,用户若自定义过可从版本记录找回。settings flag 守卫 → 只做一次。
-// 全新库无需处理(SeedPromptIfEmpty 已 seed 最新默认)。与 reseedGoalsPrompt 完全同构。
-func (s *Server) reseedPlannerPrompt() {
-	const flag = "planner_prompt_attack_orchestration_v1"
-	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
-		return
-	}
-	defer func() { _ = s.m.pg.SetSetting(flag, "true") }() // 无论成功与否只尝试一次
-	a, err := s.m.pg.GetAgentByKey("planner")
-	if err != nil || a == nil {
-		return // 全新库尚未建 agent 行时,seedPrompts 会直接 seed 最新默认,无需此迁移
-	}
-	tmpl := agent.BuiltinPromptSeeds()["planner"]
+// syncDefaultPrompt 让某个 agent 的提示词跟上【当前代码默认】。它记录上次同步的默认正文的哈希，
+// 默认正文一变就会再次触发，不需要手工 bump flag（以前忘了 bump，后续改动就进不了旧库）。
+//   - 首次启用本机制：无从判断旧库里是不是手改过，按历次迁移的惯例追加新版本并切过去；
+//   - 之后默认再变：只有当前版本仍是上次的默认正文才切换，手改过的保留不动。
+//
+// 旧版本始终留在版本历史里，可在页面找回。出错时不写哈希，下次启动重试。
+func (s *Server) syncDefaultPrompt(key string) {
+	setting := key + "_prompt_default_sha256"
+	tmpl := agent.BuiltinPromptSeeds()[key]
 	if tmpl == "" {
 		return
 	}
-	// 全新库 seedPrompts 已 seed 最新默认 → 当前版本已等于代码默认,不必再追加重复版本。
-	if cur, err := s.m.pg.CurrentPrompt(a.ID); err == nil && cur == tmpl {
+	want := promptHash(tmpl)
+	last, _, err := s.m.pg.GetSetting(setting)
+	if err != nil {
+		log.Printf("[prompts] %s 提示词同步失败: %v", key, err)
 		return
 	}
-	if _, err := s.m.pg.ResetPromptToDefault(a.ID, tmpl); err != nil {
-		log.Printf("[prompts] planner 提示词重刷为新默认失败: %v", err)
+	if last == want {
 		return
 	}
-	log.Printf("[prompts] planner 提示词已追加新默认版本(方法论增强:定档/槽位/证据双轨/假设/面评分/链合成/韧性,一次性)")
+	a, err := s.m.pg.GetAgentByKey(key)
+	if err != nil || a == nil {
+		return // 尚未建 agent 行，等下次启动
+	}
+	cur, err := s.m.pg.CurrentPrompt(a.ID)
+	if err != nil {
+		log.Printf("[prompts] %s 提示词同步失败: %v", key, err)
+		return
+	}
+	switch {
+	case cur == tmpl:
+	case last != "" && promptHash(cur) != last:
+		log.Printf("[prompts] %s 提示词被手工修改过，保留现有版本；新的内置默认可在页面「恢复默认」启用", key)
+	default:
+		if _, err := s.m.pg.ResetPromptToDefault(a.ID, tmpl); err != nil {
+			log.Printf("[prompts] %s 提示词同步失败: %v", key, err)
+			return
+		}
+		log.Printf("[prompts] %s 提示词已切换到新的内置默认，旧版本保留在历史里", key)
+	}
+	if err := s.m.pg.SetSetting(setting, want); err != nil {
+		log.Printf("[prompts] %s 提示词同步状态保存失败: %v", key, err)
+	}
 }
 
-// reseedWorkerPrompt 把 worker 提示词刷成【当前代码默认】——本次为「攻击编排」方法论增强:在原三种写回契约之上
-// 补充即时提交漏洞、证据双轨(C/W 级)+槽位标签、交接段、边做边写+压缩前强制落库、黑盒信号→打法,以及 Linux shell 纪律。
-// 方法论取自第三方 armament 框架,已去掉其凭据窃取 goal 口径、Windows PowerShell 规则与不存在的 skill 满血清单。
-// bump flag 让存量旧库再刷一次。SeedPromptIfEmpty 首插入only,旧库已有版本收不到,故用版本管理【追加一个新版本】并切过去,
-// 旧版本仍保留在历史里可找回。settings flag 守卫 → 只做一次。全新库无需处理。与 reseedGoalsPrompt 完全同构。
-func (s *Server) reseedWorkerPrompt() {
-	const flag = "worker_prompt_attack_orchestration_v1"
-	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
-		return
-	}
-	defer func() { _ = s.m.pg.SetSetting(flag, "true") }() // 无论成功与否只尝试一次
-	a, err := s.m.pg.GetAgentByKey("worker")
-	if err != nil || a == nil {
-		return // 全新库尚未建 agent 行时,seedPrompts 会直接 seed 最新默认,无需此迁移
-	}
-	tmpl := agent.BuiltinPromptSeeds()["worker"]
-	if tmpl == "" {
-		return
-	}
-	// 全新库 seedPrompts 已 seed 最新默认 → 当前版本已等于代码默认,不必再追加重复版本。
-	if cur, err := s.m.pg.CurrentPrompt(a.ID); err == nil && cur == tmpl {
-		return
-	}
-	if _, err := s.m.pg.ResetPromptToDefault(a.ID, tmpl); err != nil {
-		log.Printf("[prompts] worker 提示词重刷为新默认失败: %v", err)
-		return
-	}
-	log.Printf("[prompts] worker 提示词已追加新默认版本(方法论增强:即时提交/证据双轨/槽位/交接/压缩前落库/Linux shell 纪律,一次性)")
+func promptHash(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:])
 }
 
 // reporterToolCallMessage 必须无条件要求先读一次 get_finding_traffic 再写报告。
