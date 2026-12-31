@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AdminOnly, useIsAdmin } from "@/components/account-provider";
 import { AssetInterceptRulesEditor } from "@/components/asset-intercept-rules-editor";
 import { DateSelect } from "@/components/date-select";
 import {
@@ -319,6 +320,7 @@ function taskIsPinned(task: Task): boolean {
 }
 
 export default function TasksPage() {
+  const isAdmin = useIsAdmin();
   const { t: translate, liveT } = useLiveTranslation();
   const [activeTab, setActiveTab] = React.useState("current");
   const [tasks, setTasks] = React.useState<Task[]>([]);
@@ -1049,19 +1051,21 @@ export default function TasksPage() {
                 </>
               )}
               <TaskColumnsSettingsDialog visibleColumns={visibleColumns} onChange={setVisibleColumns} />
-              <ConcurrencySettingsDialog />
-              <CategoryManagementSheet
-                categories={categories}
-                tasks={tasks}
-                onChanged={refreshCategoriesAndTasks}
-                onTaskMoved={applyTaskCategoryMove}
-              />
-              <CreateTaskSheet
-                tasks={tasks}
-                categories={categories}
-                onCreated={refreshCategoriesAndTasks}
-                onCategoriesChanged={refreshCategoriesAndTasks}
-              />
+              <AdminOnly>
+                <ConcurrencySettingsDialog />
+                <CategoryManagementSheet
+                  categories={categories}
+                  tasks={tasks}
+                  onChanged={refreshCategoriesAndTasks}
+                  onTaskMoved={applyTaskCategoryMove}
+                />
+                <CreateTaskSheet
+                  tasks={tasks}
+                  categories={categories}
+                  onCreated={refreshCategoriesAndTasks}
+                  onCategoriesChanged={refreshCategoriesAndTasks}
+                />
+              </AdminOnly>
             </div>
 
             {allTotal === 0 && tasks.length === 0 ? (
@@ -1076,7 +1080,7 @@ export default function TasksPage() {
               <Table className="**:data-[slot='table-cell']:px-4 **:data-[slot='table-head']:px-4">
                 <TableHeader className="[&_tr]:border-t">
                   <TableRow>
-                    <TableHead className="w-10">
+                    <TableHead className={cn("w-10", !isAdmin && "hidden")}>
                       <Checkbox
                         checked={headerChecked}
                         onCheckedChange={(checked) => toggleSelectedPage(checked === true)}
@@ -1422,9 +1426,10 @@ const TaskRow = React.memo(function TaskRow({
   visibleColumns: Record<TaskColumnKey, boolean>;
 }) {
   const { t: translate, i18n } = useLiveTranslation();
+  const isAdmin = useIsAdmin();
   return (
     <TableRow className="group border-border/60" data-state={selected ? "selected" : undefined}>
-      <TableCell>
+      <TableCell className={cn(!isAdmin && "hidden")}>
         <Checkbox
           checked={selected}
           onCheckedChange={(checked) => onSelectedChange(task.id, checked === true)}
@@ -1436,7 +1441,17 @@ const TaskRow = React.memo(function TaskRow({
       </TableCell>
       <TableCell className={cn("font-medium", !visibleColumns.name && "hidden")}>
         <div className="flex max-w-xs items-center gap-2">
-          <TaskNameEditor task={task} onRename={onRename} />
+          {isAdmin ? (
+            <TaskNameEditor task={task} onRename={onRename} />
+          ) : (
+            <Link
+              href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}
+              className="truncate rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title={task.name || task.description}
+            >
+              {task.name || task.description}
+            </Link>
+          )}
           {task.active && <StarIcon className="size-4 shrink-0 fill-amber-400 text-amber-400" />}
           {taskIsPinned(task) && (
             <PinIcon className="text-primary size-4 shrink-0" aria-label={translate("taskUI.pinned")} />
@@ -1444,11 +1459,17 @@ const TaskRow = React.memo(function TaskRow({
         </div>
       </TableCell>
       <TableCell className={cn(!visibleColumns.remark && "hidden")}>
-        <RemarkEditor
-          value={task.remark}
-          label={translate("taskUI.taskId", { id: task.id })}
-          onSave={(remark) => onRemark(task, remark)}
-        />
+        {isAdmin ? (
+          <RemarkEditor
+            value={task.remark}
+            label={translate("taskUI.taskId", { id: task.id })}
+            onSave={(remark) => onRemark(task, remark)}
+          />
+        ) : (
+          <span className="block max-w-40 truncate text-muted-foreground" title={task.remark}>
+            {task.remark}
+          </span>
+        )}
       </TableCell>
       <TableCell className={cn("text-muted-foreground max-w-40", !visibleColumns.description && "hidden")}>
         <Link
@@ -1568,8 +1589,10 @@ const TaskRow = React.memo(function TaskRow({
       </TableCell>
       <TableCell className="sticky right-0 z-10 bg-card text-right shadow-[-1px_0_0_0_hsl(var(--border))] group-hover:bg-muted/50">
         <div className="flex items-center justify-end gap-0.5">
-          <TaskGlobalAssetsAction task={task} onToggle={onToggleGlobalAssets} />
-          <TaskProxyPopoverControl taskId={task.id} proxyRoute={task.proxy_route} iconOnly onUpdated={onProxyUpdated} />
+          <AdminOnly>
+            <TaskGlobalAssetsAction task={task} onToggle={onToggleGlobalAssets} />
+            <TaskProxyPopoverControl taskId={task.id} proxyRoute={task.proxy_route} iconOnly onUpdated={onProxyUpdated} />
+          </AdminOnly>
           <TaskActionTooltip label={translate("taskUI.viewTask")} description={translate("taskUI.viewTaskHelp")}>
             <Button size="icon" variant="ghost" asChild aria-label={translate("taskUI.viewTask")}>
               <Link href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}>
@@ -1577,10 +1600,12 @@ const TaskRow = React.memo(function TaskRow({
               </Link>
             </Button>
           </TaskActionTooltip>
-          <TaskControlButton task={task} onControl={onControl} />
-          <TaskPinAction task={task} onTogglePinned={onTogglePinned} />
-          <TaskArchiveAction task={task} onArchive={onArchive} />
-          <DeleteTaskDialog task={task} onDelete={onDelete} />
+          <AdminOnly>
+            <TaskControlButton task={task} onControl={onControl} />
+            <TaskPinAction task={task} onTogglePinned={onTogglePinned} />
+            <TaskArchiveAction task={task} onArchive={onArchive} />
+            <DeleteTaskDialog task={task} onDelete={onDelete} />
+          </AdminOnly>
         </div>
       </TableCell>
     </TableRow>
@@ -2045,6 +2070,7 @@ function ArchiveDeleteDialog({
 }
 
 function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
+  const isAdmin = useIsAdmin();
   const { t: translate, liveT, i18n } = useLiveTranslation();
   const [archives, setArchives] = React.useState<TaskArchive[]>([]);
   const [query, setQuery] = React.useState("");
@@ -2273,7 +2299,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
           <Table className="**:data-[slot='table-cell']:px-4 **:data-[slot='table-head']:px-4">
             <TableHeader className="[&_tr]:border-t">
               <TableRow>
-                <TableHead className="w-10">
+                <TableHead className={cn("w-10", !isAdmin && "hidden")}>
                   <Checkbox
                     checked={selectedAll || (selectedSome ? "indeterminate" : false)}
                     onCheckedChange={(checked) =>
@@ -2289,7 +2315,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                 <TableHead>{translate("taskUI.compressedSize")}</TableHead>
                 <TableHead>{translate("taskUI.dataCount")}</TableHead>
                 <TableHead className="min-w-44">{translate("taskUI.processingState")}</TableHead>
-                <TableHead className="text-right">{translate("taskUI.actions")}</TableHead>
+                <TableHead className={cn("text-right", !isAdmin && "hidden")}>{translate("taskUI.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -2299,7 +2325,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                 const canDelete = archive.state === "ready" || archive.state === "delete_failed";
                 return (
                   <TableRow key={archive.id} data-state={selected.has(archive.id) ? "selected" : undefined}>
-                    <TableCell>
+                    <TableCell className={cn(!isAdmin && "hidden")}>
                       <Checkbox
                         checked={selected.has(archive.id)}
                         disabled={processing}
@@ -2365,7 +2391,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className={cn("text-right", !isAdmin && "hidden")}>
                       <div className="flex justify-end gap-0.5">
                         {ARCHIVE_FAILED_STATES.has(archive.state) && (
                           <TaskActionTooltip

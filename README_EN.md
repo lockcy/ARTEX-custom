@@ -355,6 +355,22 @@ See [HTTP_USER_AGENT.md](HTTP_USER_AGENT.md) for the full audit scope.
 
 **Common Flags**: `./start.sh -addr :8787 -proxy :8788` (`-addr` UI + API, `-proxy` traffic recording proxy). `start.sh` forwards all flags verbatim to `artex`.
 
+### Accounts and Roles
+
+The password set at `/setup` belongs to the built-in administrator `ARTEX`. Administrators create everyone else's account under **System → Accounts**; there is no self-registration.
+
+| Role | What it can do |
+| --- | --- |
+| Administrator | Everything, including managing accounts and viewing the activity log |
+| Read-only | View the dashboard, tasks, execution process, findings, assets and reports; export findings (except the Markdown archive that contains raw packets); change its own password |
+
+- Read-only accounts cannot see raw traffic, intelligence credentials, authentication data stored on assets, tool input and output, task files or settings, and cannot change anything. The backend enforces this with an allowlist, so new endpoints are closed to them by default. **Finding descriptions, evidence text and report bodies are shown as written**; any credentials quoted there are visible to read-only accounts.
+- A new account must replace its initial password at the first sign-in. Disabling, deleting, changing the role or resetting the password signs the account out at once; open live connections close within a few seconds.
+- The built-in administrator cannot be disabled, deleted or given another role. If its password is lost, use `reset-password.sh` as before.
+- Sign-in is refused for a while once a source address fails 8 times for one username, or 40 times in total, within 15 minutes. Behind a reverse proxy or SSH tunnel everyone shares one source address. Restarting the service clears the counters.
+- Sign-ins, changes and data exports are recorded in the activity log (latest 50,000 entries, without request contents).
+- After upgrading from a version without accounts, everyone has to sign in once again with the same password. `/mcp` access tokens and HTTP Basic Auth are unaffected.
+
 ### Optional HTTP Basic Auth
 
 Under **System Settings → HTTP Basic Auth**, set a dedicated username and password, toggle **Enable access protection**, and save. Disabled by default; takes effect immediately without restarting. Passwords must be 8–72 bytes; usernames cannot contain `:`.

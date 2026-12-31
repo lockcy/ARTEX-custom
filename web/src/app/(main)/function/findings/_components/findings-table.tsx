@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { CopyButton } from "@/components/copy-button";
 import { FindingCaseMembers, FindingSeverityCounts } from "@/components/finding-case-list";
 import { Markdown } from "@/components/markdown";
@@ -159,6 +160,7 @@ export function FindingsTable({
   selectAllLabel,
 }: FindingsTableProps) {
   const { ui } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   selectAllLabel ??= ui("screen.bc039dd5faffdd");
 
@@ -313,7 +315,7 @@ export function FindingsTable({
                   <FindingAssetLabels assets={f.assets} />
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
-                  {f.finding_id ? (
+                  {isAdmin && f.finding_id ? (
                     <Select value={f.status} onValueChange={(v) => onStatusChange(f, v as FindingStatus)}>
                       <SelectTrigger size="sm" className="h-7 w-full border-none px-1 shadow-none focus-visible:ring-0">
                         <StatusBadge domain="finding" value={f.status} dot />
@@ -348,7 +350,7 @@ export function FindingsTable({
                 <TableCell className="text-xs text-muted-foreground tabular-nums">{fmtTime(f.ts, ui)}</TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center gap-1">
-                    {retest ? (
+                    {isAdmin && retest ? (
                       <Button asChild size="sm" variant="ghost">
                         <Link href={`/chat?c=${retest.conversation_id}`} title={ui("screen.5a43849420b2d1")}>
                           <Spinner data-icon="inline-start" />
@@ -356,19 +358,19 @@ export function FindingsTable({
                         </Link>
                       </Button>
                     ) : null}
-                    {!retest && f.finding_id && !f.inherited ? (
+                    {isAdmin && !retest && f.finding_id && !f.inherited ? (
                       <Button size="sm" variant="ghost" onClick={() => onRetest(f)} title={ui("screen.1fa76681c39c38")}>
                         <RotateCcwIcon data-icon="inline-start" />
                         {ui("screen.d95315ddeb80c2")}
                       </Button>
                     ) : null}
-                    {f.finding_id && f.task_id && (
+                    {isAdmin && f.finding_id && f.task_id && (
                       <Button size="sm" variant="ghost" onClick={() => onDeepen(f)}>
                         <FlaskConicalIcon data-icon="inline-start" />
                         {ui("screen.e952e0cafb0e8a")}
                       </Button>
                     )}
-                    {f.finding_id && (
+                    {isAdmin && f.finding_id && (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
@@ -410,7 +412,7 @@ export function FindingsTable({
                   <TableCell colSpan={COLUMN_COUNT} className="bg-muted/30 whitespace-normal">
                     <div className="flex flex-col gap-2 px-2 py-1">
                       {/* 行内编辑:名称/类别/严重等级,可改并保存(仅独立 finding 行)。 */}
-                      {f.finding_id && edit && (
+                      {isAdmin && f.finding_id && edit && (
                         <div className="flex flex-wrap items-end gap-3 rounded-md border bg-background px-3 py-2.5">
                           <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
                             <Label className="text-xs text-muted-foreground">{ui("screen.f9d4d157ae40c7")}</Label>

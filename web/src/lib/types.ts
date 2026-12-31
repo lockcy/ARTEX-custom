@@ -2228,3 +2228,36 @@ export interface ProxyRoutesState {
   containers: ContainerRouteStatusItem[];
   gateway: TransparentGatewayStatus;
 }
+
+export type AccountRole = "admin" | "viewer";
+
+// The signed-in account; id 0 is the built-in administrator.
+export interface Account {
+  id: number;
+  username: string;
+  role: AccountRole;
+  must_change_password: boolean;
+}
+
+export interface UserAccount {
+  id: number;
+  username: string;
+  role: AccountRole;
+  disabled: boolean;
+  must_change_password: boolean;
+  created_by: string;
+  last_login_at: string | null;
+  created_at: string;
+}
+
+export interface AccountAuditEntry {
+  id: number;
+  user_id: number;
+  username: string;
+  role: string;
+  method: string;
+  path: string;
+  status: number;
+  remote_addr: string;
+  created_at: string;
+}

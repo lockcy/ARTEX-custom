@@ -278,6 +278,7 @@ func TestTaskFilesRecentTruncation(t *testing.T) {
 func TestTaskFilesAuthAndHead(t *testing.T) {
 	s, run, _ := taskFilesFixture(t)
 	s.jwtKey = []byte("task-files-test-signing-key")
+	s.accountsOverride = newMemoryAccounts()
 	taskFileWrite(t, run, "readme.txt", []byte("read only"))
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/tasks/{id}/files", s.taskFilesList)
@@ -295,7 +296,7 @@ func TestTaskFilesAuthAndHead(t *testing.T) {
 			t.Fatalf("unauthenticated %s: %d", action, rec.Code)
 		}
 	}
-	token, err := signJWT(s.jwtKey)
+	token, err := s.signSession(testAdminAccount(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}

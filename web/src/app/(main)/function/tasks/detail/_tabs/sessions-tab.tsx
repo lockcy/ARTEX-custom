@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { ApprovalExecutionFocus, useApprovalFocus, useApprovalHistory } from "@/components/approval-execution-focus";
 import { MentionTextarea } from "@/components/mention-textarea";
 import { SideQuestionButton, SideQuestionWorkspace } from "@/components/side-question-workspace";
@@ -373,7 +374,9 @@ function SessionItem({
     <Loader2Icon className="size-3.5 animate-spin text-blue-500" />
   ) : null;
 
+  const isAdmin = useIsAdmin();
   const cancellable =
+    isAdmin &&
     s.role === "worker" &&
     !s.inherited &&
     !deleted &&
@@ -504,6 +507,7 @@ export function SessionsTab({
   pendingAgentNames?: string[];
 }) {
   const { ui, liveUI } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const approvalFocus = useApprovalFocus({ taskId });
   const [selectedSessionId, setActiveId] = React.useState(MAIN_ID);
@@ -873,6 +877,7 @@ export function SessionsTab({
   }, [taskId]);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let alive = true;
     setMainChatRunning(null);
     const load = () => {
@@ -893,9 +898,10 @@ export function SessionsTab({
       alive = false;
       clearInterval(timer);
     };
-  }, [taskId]);
+  }, [taskId, isAdmin]);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let alive = true;
     const load = () =>
       api
@@ -912,7 +918,7 @@ export function SessionsTab({
       alive = false;
       clearInterval(timer);
     };
-  }, [taskId]);
+  }, [taskId, isAdmin]);
 
   // Re-render on a timer so "streaming" liveness recomputes as activity goes stale.
   const [, setTick] = React.useState(0);
@@ -1305,6 +1311,7 @@ export function SessionsTab({
   // sessions of the task instead of only in the global chat list.
   const [triggerConvs, setTriggerConvs] = React.useState<{ id: number; title: string; agent_key: string }[]>([])
   React.useEffect(() => {
+    if (!isAdmin) return
     let alive = true
     void api
       .taskConversations(Number(taskId))
@@ -1315,7 +1322,7 @@ export function SessionsTab({
     return () => {
       alive = false
     }
-  }, [taskId])
+  }, [taskId, isAdmin])
   const sessions = React.useMemo(() => {
     const items = [
       ...mainSessions,
@@ -1346,6 +1353,7 @@ export function SessionsTab({
 
   const active = sessions.find((s) => s.id === activeId) ?? MAIN_SESSION(ui);
   const side = useSideQuestions(
+    !isAdmin ? null :
     active.role === "mainagent"
       ? `/api/tasks/${taskId}/chat`
       : active.role === "worker" && !active.inherited && active.intent_id
@@ -1750,7 +1758,7 @@ export function SessionsTab({
                     <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-muted-foreground">
                       <Meta.icon className="size-3.5" />
                       {Meta.label}
-                      {role === "mainagent" && (
+                      {isAdmin && role === "mainagent" && (
                         <button
                           type="button"
                           onClick={() => setConfirmNewMain(true)}
@@ -1846,7 +1854,7 @@ export function SessionsTab({
                   titleEl
                 );
               })()}
-              <SideQuestionButton side={side} />
+              {isAdmin ? <SideQuestionButton side={side} /> : null}
               {activeResolution && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -1928,7 +1936,7 @@ export function SessionsTab({
                     {fmtDuration(runDuration)}
                   </span>
                 )}
-                {isMain && <span>{ui("screen.f2dea3d12b7806")}</span>}
+                {isAdmin && isMain && <span>{ui("screen.f2dea3d12b7806")}</span>}
               </div>
             </div>
             {(() => {
@@ -2006,7 +2014,7 @@ export function SessionsTab({
                 )}
               </div>
             </ScrollArea>
-            {isMain ? (
+            {!isAdmin ? null : isMain ? (
               <div className="border-t p-3">
                 {attachments.length > 0 && (
                   <div className="mb-2 flex flex-wrap gap-1.5">

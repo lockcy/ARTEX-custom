@@ -3,8 +3,13 @@
 import type { ReactNode } from "react";
 import * as React from "react";
 
+import { usePathname } from "next/navigation";
+
 import { AppSidebar } from "@/app/(main)/_components/sidebar/app-sidebar";
+import { AccountProvider, useAccount } from "@/components/account-provider";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useLiveTranslation } from "@/i18n/use-live-translation";
 import { auth } from "@/lib/auth";
 import { getClientCookie } from "@/lib/cookie.client";
 import {
@@ -15,9 +20,11 @@ import {
 } from "@/lib/preferences/layout";
 import { PREFERENCE_DEFAULTS } from "@/lib/preferences/preferences-config";
 import { cn } from "@/lib/utils";
+import { viewerCanOpen } from "@/navigation/sidebar/sidebar-items";
 
 import { DockerProxyUpgradeDialog } from "./_components/docker-proxy-upgrade-dialog";
 import { MainContent } from "./_components/main-content";
+import { ChangePasswordDialog } from "./_components/sidebar/change-password-dialog";
 
 // Reads a layout-critical preference from the browser cookie (falls back to the
 // default during static-export prerender where document is unavailable). Kept
@@ -46,6 +53,20 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
     }
   }, []);
 
+  if (!authed) return null;
+  return (
+    <AccountProvider>
+      <Shell>{children}</Shell>
+    </AccountProvider>
+  );
+}
+
+function Shell({ children }: Readonly<{ children: ReactNode }>) {
+  const { t } = useLiveTranslation();
+  const { account } = useAccount();
+  const pathname = usePathname();
+  const isAdmin = account.role === "admin";
+
   const defaultOpen = typeof document === "undefined" ? true : getClientCookie("sidebar_state") !== "false";
   const variant = readPref<SidebarVariant>(
     "sidebar_variant",
@@ -58,7 +79,8 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
     PREFERENCE_DEFAULTS.sidebar_collapsible,
   );
 
-  if (!authed) return null;
+  // Until the initial password is replaced the backend answers nothing else.
+  if (account.must_change_password) return <ChangePasswordDialog open required onOpenChange={() => undefined} />;
 
   return (
     <SidebarProvider
@@ -80,8 +102,19 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
           "min-w-0 overflow-x-hidden",
         )}
       >
-        <MainContent>{children}</MainContent>
-        <DockerProxyUpgradeDialog />
+        <MainContent>
+          {isAdmin || viewerCanOpen(pathname) ? (
+            children
+          ) : (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>{t("account.noAccess")}</EmptyTitle>
+                <EmptyDescription>{t("account.noAccessHelp")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+        </MainContent>
+        {isAdmin ? <DockerProxyUpgradeDialog /> : null}
       </SidebarInset>
     </SidebarProvider>
   );

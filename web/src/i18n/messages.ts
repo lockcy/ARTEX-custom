@@ -1,4 +1,5 @@
 import { chatUIMessages } from "./chat-ui-messages";
+import { accountsMessages } from "./accounts-messages";
 import { errorMessages } from "./error-messages";
 import { findingMessages } from "./finding-messages";
 import { inlineEditorMessages } from "./inline-editor-messages";
@@ -21,6 +22,7 @@ export const messages = {
   ...inlineEditorMessages,
   ...scheduleMessages,
   ...chatUIMessages,
+  ...accountsMessages,
   ...errorMessages,
   ...overviewMessages,
   ...settingsMessages,
@@ -66,6 +68,7 @@ export const messages = {
   "nav.proxy": ["代理与出口", "Proxy & Egress"],
   "nav.logs": ["日志", "Logs"],
   "nav.settings": ["系统配置", "Settings"],
+  "nav.accounts": ["账号管理", "Accounts"],
   "search.placeholder": ["搜索页面与功能…", "Search pages and features…"],
   "search.empty": ["没有匹配结果", "No results found"],
   "account.changePassword": ["修改密码", "Change password"],
@@ -78,10 +81,25 @@ export const messages = {
   "account.passwordChanged": ["密码已修改", "Password changed"],
   "account.changing": ["修改中…", "Changing…"],
   "account.confirmChange": ["确认修改", "Confirm change"],
-  "account.usernameFixed": ["用户名固定为", "The username is"],
   "account.tokenNotice": [
-    "。需先输入当前密码验证；修改后已签发的登录 token 仍有效直至过期。",
-    ". Enter your current password to verify your identity. Existing sign-in tokens remain valid until they expire.",
+    "账号：{{username}}。请输入当前密码验证身份。修改后，该账号在其他设备上的登录会立即失效。",
+    "Account: {{username}}. Enter your current password to verify your identity. Every other session of this account ends as soon as the password changes.",
+  ],
+  "account.initialPasswordNotice": [
+    "账号：{{username}}。你正在使用管理员设置的初始密码，请先改成自己的密码再继续。",
+    "Account: {{username}}. You are signed in with a password set by an administrator. Choose your own to continue.",
+  ],
+  "account.retry": ["重试", "Try again"],
+  "account.role.admin": ["管理员", "Administrator"],
+  "account.role.viewer": ["只读", "Read-only"],
+  "account.trafficRestricted": [
+    "请求与响应数据包仅管理员可见",
+    "Only administrators can see request and response packets",
+  ],
+  "account.noAccess": ["没有权限", "No access"],
+  "account.noAccessHelp": [
+    "只读账号不能打开此页面。如需使用，请联系管理员。",
+    "Read-only accounts cannot open this page. Contact an administrator if you need it.",
   ],
   "account.changeFailed": ["修改失败：{{message}}", "Could not change password: {{message}}"],
   "auth.backendUnavailable": ["无法连接到后端服务", "Unable to connect to the backend service"],
@@ -90,8 +108,8 @@ export const messages = {
   "auth.checking": ["正在检查登录状态…", "Checking sign-in status…"],
   "auth.login": ["登录", "Sign in"],
   "auth.welcome": [
-    "欢迎回来，请输入密码以继续使用 ARTEX",
-    "Welcome back. Enter your password to continue using ARTEX.",
+    "欢迎回来，请输入用户名和密码以继续使用 ARTEX",
+    "Welcome back. Enter your username and password to continue using ARTEX.",
   ],
   "auth.username": ["用户名", "Username"],
   "auth.password": ["密码", "Password"],

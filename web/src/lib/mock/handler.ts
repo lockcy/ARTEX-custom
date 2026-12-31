@@ -1091,6 +1091,8 @@ export async function mockHandle<T>(method: string, rawPath: string, body?: Body
   return route(m, path, seg, q, b) as T;
 }
 
+const mockAccount = { id: 0, username: "ARTEX", role: "admin", must_change_password: false };
+
 function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Record<string, unknown>): unknown {
   const task = q.get("task") ?? undefined;
   if (seg[0] === "tasks" && seg[2] === "files") {
@@ -1189,7 +1191,11 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   // ── auth：让 demo 直接进主界面 ──
   if (path === "/auth/status") return { initialized: true };
   if (path === "/auth/login" || path === "/auth/init") return { token: "mock-demo" };
-  if (path === "/auth/change-password") return { ok: true };
+  if (path === "/auth/me") return mockAccount;
+  if (path === "/auth/change-password") return { ok: true, token: "mock-demo", account: mockAccount };
+  if (path === "/users" && m === "GET") return { builtin: mockAccount.username, users: [] };
+  if (path === "/account-audit") return { entries: [], has_more: false };
+  if (seg[0] === "users") throw new Error("accounts.demoDisabled");
 
   // ── task cold archives ──
   if (path === "/task-archives" && m === "GET") {

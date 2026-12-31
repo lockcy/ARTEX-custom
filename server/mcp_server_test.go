@@ -74,7 +74,7 @@ func mcpTestServer(t *testing.T) (*Server, *mcpMemoryStore) {
 	store := &mcpMemoryStore{enabled: true, tokens: map[string]*db.APIToken{}}
 	store.add(1, mcpTestReadToken, db.APIScopeRead)
 	store.add(2, mcpTestFullToken, db.APIScopeRead, db.APIScopeTaskCreate, db.APIScopeTaskControl)
-	s := &Server{jwtKey: []byte("test-only-signing-key-32-characters"), mcpStoreOverride: store}
+	s := &Server{jwtKey: []byte("test-only-signing-key-32-characters"), mcpStoreOverride: store, accountsOverride: newMemoryAccounts()}
 	if err := s.basicAuth.load(&basicAuthMemoryStore{}); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestMCPServerAuthentication(t *testing.T) {
 	past := time.Now().Add(-time.Minute)
 	store.add(3, db.APITokenPrefix+"revoked", db.APIScopeRead).RevokedAt = &past
 	store.add(4, db.APITokenPrefix+"expired", db.APIScopeRead).ExpiresAt = &past
-	adminJWT, err := signJWT(s.jwtKey)
+	adminJWT, err := s.signSession(testAdminAccount(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +506,7 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 	if err := s.basicAuth.load(m.pg); err != nil {
 		t.Fatal(err)
 	}
-	adminJWT, err := signJWT(s.jwtKey)
+	adminJWT, err := s.signSession(testAdminAccount(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}

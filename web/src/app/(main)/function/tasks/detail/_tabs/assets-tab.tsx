@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AdminOnly } from "@/components/account-provider";
 import { AssetDslSearch } from "@/components/asset-dsl-search";
 import { ScopeTextEditor } from "@/components/scope-text-editor";
 import {
@@ -459,15 +460,17 @@ export function AssetsTab({ taskId }: { taskId: string }) {
   };
 
   const removeButton = (asset: Asset) => (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      onClick={() => setRemoveTarget(asset)}
-      aria-label={ui("screen.72f1e881eb2a02", { v0: assetLabel(asset) })}
-      title={ui("screen.b3bdc5bee6f1e5")}
-    >
-      <Trash2Icon />
-    </Button>
+    <AdminOnly>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setRemoveTarget(asset)}
+        aria-label={ui("screen.72f1e881eb2a02", { v0: assetLabel(asset) })}
+        title={ui("screen.b3bdc5bee6f1e5")}
+      >
+        <Trash2Icon />
+      </Button>
+    </AdminOnly>
   );
 
   const commonCardProps = { loaded, onPage: setPage, onSize: setSize, page, size, total };
@@ -493,10 +496,12 @@ export function AssetsTab({ taskId }: { taskId: string }) {
             {totalAll} {ui("screen.a5670ed30b06da")}
           </p>
         </div>
-        <Button size="sm" onClick={() => setAddOpen(true)}>
-          <PlusIcon data-icon="inline-start" />
-          {ui("screen.c4f675a491e4b9")}
-        </Button>
+        <AdminOnly>
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <PlusIcon data-icon="inline-start" />
+            {ui("screen.c4f675a491e4b9")}
+          </Button>
+        </AdminOnly>
       </div>
 
       <Tabs

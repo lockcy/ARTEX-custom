@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AdminOnly, useIsAdmin } from "@/components/account-provider";
 import { CopyButton } from "@/components/copy-button";
 import { FindingAutoChat } from "@/components/finding-auto-chat";
 import { FindingReproductionPanel } from "@/components/finding-reproduction-panel";
@@ -78,6 +79,7 @@ function FieldRow({ label, children }: { label: string; children: React.ReactNod
 
 function FindingDetailInner() {
   const { ui, liveUI } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const { t, liveT } = useLiveTranslation();
   const searchParams = useSearchParams();
@@ -85,6 +87,8 @@ function FindingDetailInner() {
   const contextTaskId = searchParams.get("context_task") ?? "";
   const backHref = contextTaskId ? `/function/tasks/detail?id=${contextTaskId}&tab=findings` : "/function/findings";
   const [finding, setFinding] = React.useState<Finding | null>(null);
+  // Findings inherited from another task, and every finding for a read-only account.
+  const readOnly = !isAdmin || !!finding?.inherited;
   const [loaded, setLoaded] = React.useState(false);
   const [tab, setTab] = React.useState("overview");
   const [reportGenerating, setReportGenerating] = React.useState(false);
@@ -119,7 +123,7 @@ function FindingDetailInner() {
 
   const changeSeverity = React.useCallback(
     async (next: Severity) => {
-      if (!finding || finding.inherited || next === finding.severity) return;
+      if (!finding || readOnly || next === finding.severity) return;
       const prev = finding.severity;
       setFinding({ ...finding, severity: next });
       try {
@@ -131,12 +135,12 @@ function FindingDetailInner() {
         toast.error(liveUI("screen.4f2e8a8d4cb328") + (e as Error).message);
       }
     },
-    [finding, id, t, liveUI],
+    [finding, id, t, liveUI, readOnly],
   );
 
   const changeStatus = React.useCallback(
     async (next: FindingStatus) => {
-      if (!finding || finding.inherited || next === finding.status) return;
+      if (!finding || readOnly || next === finding.status) return;
       const prev = finding.status;
       setFinding({ ...finding, status: next });
       try {
@@ -148,11 +152,11 @@ function FindingDetailInner() {
         toast.error(liveUI("screen.4f2e8a8d4cb328") + (e as Error).message);
       }
     },
-    [finding, id, t, liveUI],
+    [finding, id, t, liveUI, readOnly],
   );
 
   const generateReport = React.useCallback(async () => {
-    if (!finding || finding.inherited || reportGenerating) return;
+    if (!finding || readOnly || reportGenerating) return;
     setReportGenerating(true);
     try {
       await api.generateFindingReport(id);
@@ -166,17 +170,17 @@ function FindingDetailInner() {
     } finally {
       setReportGenerating(false);
     }
-  }, [finding, id, load, reportGenerating, liveUI]);
+  }, [finding, id, load, reportGenerating, liveUI, readOnly]);
 
   const trimmedRemarkDraft = remarkDraft.trim();
   const remarkRunes = Array.from(trimmedRemarkDraft).length;
   const remarkTooLong = remarkRunes > MAX_FINDING_REMARK_RUNES;
 
   const startRemarkEdit = React.useCallback(() => {
-    if (!finding || finding.inherited) return;
+    if (!finding || readOnly) return;
     setRemarkDraft(finding.remark ?? "");
     setRemarkEditing(true);
-  }, [finding]);
+  }, [finding, readOnly]);
 
   const cancelRemarkEdit = React.useCallback(() => {
     if (remarkSaving) return;
@@ -185,7 +189,7 @@ function FindingDetailInner() {
   }, [finding?.remark, remarkSaving]);
 
   const saveRemark = React.useCallback(async () => {
-    if (!finding || finding.inherited || remarkSaving || remarkTooLong) return;
+    if (!finding || readOnly || remarkSaving || remarkTooLong) return;
     const next = remarkDraft.trim();
     if (next === (finding.remark ?? "").trim()) {
       setRemarkEditing(false);
@@ -203,7 +207,7 @@ function FindingDetailInner() {
     } finally {
       setRemarkSaving(false);
     }
-  }, [finding, id, liveT, liveUI, remarkDraft, remarkSaving, remarkTooLong]);
+  }, [finding, id, liveT, liveUI, remarkDraft, remarkSaving, remarkTooLong, readOnly]);
 
   if (!finding) {
     return (
@@ -255,16 +259,18 @@ function FindingDetailInner() {
             <Separator orientation="vertical" className="mx-1 h-4" />
             <StatusBadge domain="severity" value={finding.severity} dot />
             <StatusBadge domain="finding" value={finding.status} dot />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setAutoChatOpen(true)}
-              title={ui("screen.52cafa6dd8b534")}
-            >
-              <BotIcon data-icon="inline-start" />
-              {ui("screen.a13bf2e491daad")}
-            </Button>
-            {!finding.inherited ? (
+            <AdminOnly>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAutoChatOpen(true)}
+                title={ui("screen.52cafa6dd8b534")}
+              >
+                <BotIcon data-icon="inline-start" />
+                {ui("screen.a13bf2e491daad")}
+              </Button>
+            </AdminOnly>
+            {!readOnly ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -275,7 +281,7 @@ function FindingDetailInner() {
                 {ui("screen.552b1bc6b1d807")}
               </Button>
             ) : null}
-            {!finding.inherited ? (
+            {!readOnly ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -334,13 +340,15 @@ function FindingDetailInner() {
                         )}
                       </CardContent>
                     </Card>
-                    <FindingTrafficPanel
-                      key={`traffic:${id}`}
-                      findingId={id}
-                      contextTask={contextTaskId || undefined}
-                      readOnly={finding.inherited}
-                      onChanged={load}
-                    />
+                    <AdminOnly>
+                      <FindingTrafficPanel
+                        key={`traffic:${id}`}
+                        findingId={id}
+                        contextTask={contextTaskId || undefined}
+                        readOnly={readOnly}
+                        onChanged={load}
+                      />
+                    </AdminOnly>
                     <Card>
                       <CardHeader className="flex-row items-center justify-between">
                         <CardTitle className="text-sm">{ui("screen.566e5ab4ab0638")}</CardTitle>
@@ -348,7 +356,7 @@ function FindingDetailInner() {
                           {finding.report && (
                             <CopyButton text={finding.report} successMessage={ui("screen.10a2e40390af5f")} />
                           )}
-                          {!finding.inherited ? (
+                          {!readOnly ? (
                             <Button
                               variant="outline"
                               size="sm"
@@ -399,7 +407,7 @@ function FindingDetailInner() {
 
                     {/* 严重等级 */}
                     <FieldRow label={ui("screen.2e21284b7229e6")}>
-                      {finding.inherited ? (
+                      {readOnly ? (
                         <StatusBadge domain="severity" value={finding.severity} dot />
                       ) : (
                         <Select value={finding.severity} onValueChange={(v) => changeSeverity(v as Severity)}>
@@ -424,7 +432,7 @@ function FindingDetailInner() {
 
                     {/* 处理状态 */}
                     <FieldRow label={ui("screen.d5e74de3449e74")}>
-                      {finding.inherited ? (
+                      {readOnly ? (
                         <StatusBadge domain="finding" value={finding.status} dot />
                       ) : (
                         <Select value={finding.status} onValueChange={(v) => changeStatus(v as FindingStatus)}>
@@ -503,7 +511,7 @@ function FindingDetailInner() {
                       <StickyNoteIcon className="size-4 text-muted-foreground" />
                       {ui("findingDetail.remark")}
                     </CardTitle>
-                    {!finding.inherited && !remarkEditing ? (
+                    {!readOnly && !remarkEditing ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -517,7 +525,7 @@ function FindingDetailInner() {
                     ) : null}
                   </CardHeader>
                   <CardContent>
-                    {remarkEditing && !finding.inherited ? (
+                    {remarkEditing && !readOnly ? (
                       <div className="flex flex-col gap-2">
                         <Textarea
                           autoFocus
@@ -577,7 +585,7 @@ function FindingDetailInner() {
                         </div>
                       </div>
                     ) : finding.remark ? (
-                      finding.inherited ? (
+                      readOnly ? (
                         <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{finding.remark}</p>
                       ) : (
                         <button
@@ -588,7 +596,7 @@ function FindingDetailInner() {
                           {finding.remark}
                         </button>
                       )
-                    ) : finding.inherited ? (
+                    ) : readOnly ? (
                       <p className="text-xs text-muted-foreground">{ui("findingDetail.remarkEmptyReadOnly")}</p>
                     ) : (
                       <button
@@ -601,12 +609,7 @@ function FindingDetailInner() {
                     )}
                   </CardContent>
                 </Card>
-                <FindingRetestPanel
-                  key={`retest:${id}`}
-                  findingId={id}
-                  readOnly={finding.inherited}
-                  onCompleted={load}
-                />
+                <FindingRetestPanel key={`retest:${id}`} findingId={id} readOnly={readOnly} onCompleted={load} />
               </div>
             </div>
           </TabsContent>
@@ -617,19 +620,26 @@ function FindingDetailInner() {
           </TabsContent>
         </div>
       </Tabs>
-      <FindingAutoChat findingId={finding.id} findingTitle={title} open={autoChatOpen} onOpenChange={setAutoChatOpen} />
-      <FindingAutoChat
-        findingId={finding.id}
-        findingTitle={title}
-        agentKey="reporter"
-        agentLabel={ui("screen.cd855ce7441993")}
-        promptPlaceholder={ui("screen.bf717fa6625805")}
-        modal
-        initialConversationId={finding.report_conversation_id}
-        open={reportChatOpen}
-        onOpenChange={setReportChatOpen}
-      />
-      {!finding.inherited ? (
+      <AdminOnly>
+        <FindingAutoChat
+          findingId={finding.id}
+          findingTitle={title}
+          open={autoChatOpen}
+          onOpenChange={setAutoChatOpen}
+        />
+        <FindingAutoChat
+          findingId={finding.id}
+          findingTitle={title}
+          agentKey="reporter"
+          agentLabel={ui("screen.cd855ce7441993")}
+          promptPlaceholder={ui("screen.bf717fa6625805")}
+          modal
+          initialConversationId={finding.report_conversation_id}
+          open={reportChatOpen}
+          onOpenChange={setReportChatOpen}
+        />
+      </AdminOnly>
+      {!readOnly ? (
         <FindingEditDialog
           finding={finding}
           open={editOpen}

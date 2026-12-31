@@ -19,6 +19,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { AdminOnly } from "@/components/account-provider";
 import { FindingCaseList, FindingCaseReviewPanel } from "@/components/finding-case-list";
 import { FindingDateFilter, type FindingDateRange } from "@/components/finding-date-filter";
 import { FindingRetestDialog } from "@/components/finding-retest-dialog";
@@ -1157,27 +1158,31 @@ export default function FindingsPage() {
                 {selectedIds.size} {ui("screen.f004f1d84cf962")}
               </span>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={reviewing || (statsLoaded && stats.total < 2)}
-              onClick={doAutoMerge}
-            >
-              {reviewing ? <Spinner /> : <SparklesIcon />}
-              {reviewing ? t("findingsAutoMerge.running") : t("findingsAutoMerge.button")}
-            </Button>
+            <AdminOnly>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={reviewing || (statsLoaded && stats.total < 2)}
+                onClick={doAutoMerge}
+              >
+                {reviewing ? <Spinner /> : <SparklesIcon />}
+                {reviewing ? t("findingsAutoMerge.running") : t("findingsAutoMerge.button")}
+              </Button>
+            </AdminOnly>
             <Button size="sm" variant="outline" onClick={openExport}>
               <DownloadIcon /> {ui("screen.76420433f22d1c")}
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={cleaning || (statsLoaded && !hasActiveFilters && stats.total === 0 && selectedIds.size === 0)}
-              onClick={openCleanup}
-            >
-              <Trash2Icon /> {t("findingsCleanup.button")}
-            </Button>
+            <AdminOnly>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={cleaning || (statsLoaded && !hasActiveFilters && stats.total === 0 && selectedIds.size === 0)}
+                onClick={openCleanup}
+              >
+                <Trash2Icon /> {t("findingsCleanup.button")}
+              </Button>
+            </AdminOnly>
           </div>
         </div>
 
@@ -1504,9 +1509,11 @@ export default function FindingsPage() {
                 <label htmlFor="export-format-md-single" className="flex items-center gap-2 text-sm">
                   <RadioGroupItem id="export-format-md-single" value="md-single" /> {ui("screen.22784c5f85b06e")}
                 </label>
-                <label htmlFor="export-format-md-zip" className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem id="export-format-md-zip" value="md-zip" /> {ui("screen.de6807188ce84d")}
-                </label>
+                <AdminOnly>
+                  <label htmlFor="export-format-md-zip" className="flex items-center gap-2 text-sm">
+                    <RadioGroupItem id="export-format-md-zip" value="md-zip" /> {ui("screen.de6807188ce84d")}
+                  </label>
+                </AdminOnly>
                 <label htmlFor="export-format-csv" className="flex items-center gap-2 text-sm">
                   <RadioGroupItem id="export-format-csv" value="csv" /> {ui("screen.c2147bef528be8")}
                 </label>

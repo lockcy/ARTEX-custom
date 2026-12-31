@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowUpRightIcon } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
@@ -74,6 +75,7 @@ export function EnvironmentLifecycleRow({
   activeRetests: ActiveFindingRetest[];
 }) {
   const { t: translate } = useLiveTranslation();
+  const isAdmin = useIsAdmin();
   const [tab, setTab] = React.useState<TrendTab>("findings");
   const [days, setDays] = React.useState<WindowDays>(7);
 
@@ -280,7 +282,7 @@ export function EnvironmentLifecycleRow({
 
   const tabs: ReadonlyArray<{ id: TrendTab; label: string }> = [
     { id: "findings", label: translate("overview.trendTabFindings") },
-    { id: "containers", label: translate("overview.trendTabContainers") },
+    ...(isAdmin ? [{ id: "containers" as const, label: translate("overview.trendTabContainers") }] : []),
     { id: "lifecycle", label: translate("overview.trendTabLifecycle") },
   ];
 

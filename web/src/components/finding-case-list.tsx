@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { ChevronRightIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { StatusBadge } from "@/components/status-badge";
 import { TablePagination } from "@/components/table-pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -243,6 +244,7 @@ export function FindingCaseReviewPanel({
   refreshKey?: number;
 }) {
   const { ui } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const [runs, setRuns] = React.useState<FindingCaseReviewRun[]>([]);
   const [error, setError] = React.useState("");
@@ -262,6 +264,7 @@ export function FindingCaseReviewPanel({
     setError("");
   }, [taskKey]);
   React.useEffect(() => {
+    if (!isAdmin) return;
     const seq = ++requestSeq.current;
     const requestedTask = taskKey;
     void refreshKey;
@@ -300,7 +303,7 @@ export function FindingCaseReviewPanel({
       active = false;
       clearTimeout(timer);
     };
-  }, [refreshKey, taskId, taskKey]);
+  }, [refreshKey, taskId, taskKey, isAdmin]);
   const activeRuns = runs.filter((r) => r.state === "queued" || r.state === "running");
   if (!error && activeRuns.length === 0) return null;
   return (

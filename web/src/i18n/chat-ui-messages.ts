@@ -93,6 +93,7 @@ export const chatUIMessages = {
   "chatUI.loading": ["加载中…", "Loading…"],
   "chatUI.approvalRequest": ["审批请求", "Approval request"],
   "chatUI.readOnlyHistory": ["历史记录 · 只读", "History · Read only"],
+  "chatUI.toolDetailsRestricted": ["工具的输入和输出仅管理员可见", "Only administrators can see tool input and output"],
   "chatUI.allow": ["允许", "Allow"],
   "chatUI.deny": ["拒绝", "Deny"],
   "chatUI.retryDetails": ["重试详情", "Retry details"],

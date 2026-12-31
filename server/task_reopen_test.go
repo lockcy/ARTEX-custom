@@ -307,7 +307,7 @@ func TestHTTPResumeTaskEndpoint(t *testing.T) {
 		return planner, worker
 	})
 	h := s.Handler()
-	token, err := signJWT(s.jwtKey)
+	token, err := s.signSession(testAdminAccount(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}

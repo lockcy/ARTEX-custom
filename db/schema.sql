@@ -1737,3 +1737,39 @@ CREATE TABLE IF NOT EXISTS mcp_audit_log (
     duration_ms BIGINT NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- =====================================================================
+-- 平台登录账号。内置管理员 ARTEX 不在这张表里：它的密码仍存 settings 的
+-- auth.password_hash，因此 reset-password.sh 和回滚到旧版本都不受影响。
+--   users          管理员在后台创建的账号，role = admin | viewer
+--   account_audit  账号的登录与写操作记录；不保存请求内容
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS users (
+    id                   BIGSERIAL PRIMARY KEY,
+    username             TEXT NOT NULL,
+    role                 TEXT NOT NULL CHECK (role IN ('admin', 'viewer')),
+    password_hash        TEXT NOT NULL,
+    disabled             BOOLEAN NOT NULL DEFAULT false,
+    -- 初始密码和被重置的密码由别人设定，首次登录必须改掉。
+    must_change_password BOOLEAN NOT NULL DEFAULT true,
+    -- 登录凭证绑定这个数；改角色、停用、改密码时加一，旧凭证随即失效。
+    session_version      BIGINT NOT NULL DEFAULT 1,
+    created_by           TEXT NOT NULL DEFAULT '',
+    last_login_at        TIMESTAMPTZ,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (lower(username));
+
+-- user_id 不加外键：账号删除后记录仍要留存，username 冗余保存当时的名称。
+CREATE TABLE IF NOT EXISTS account_audit (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL DEFAULT 0,
+    username    TEXT NOT NULL,
+    role        TEXT NOT NULL DEFAULT '',
+    method      TEXT NOT NULL,
+    path        TEXT NOT NULL,
+    status      INTEGER NOT NULL,
+    remote_addr TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

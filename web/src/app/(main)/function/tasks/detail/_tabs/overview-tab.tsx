@@ -19,6 +19,7 @@ import {
   XIcon,
 } from "lucide-react";
 
+import { AdminOnly, useIsAdmin } from "@/components/account-provider";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,6 +107,7 @@ function StatCard({
 
 export function OverviewTab({ taskId }: { taskId: string }) {
   const { ui } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const [task, setTask] = React.useState<Task | null>(null);
   const [stats, setStats] = React.useState<Stats | null>(null);
@@ -149,13 +151,14 @@ export function OverviewTab({ taskId }: { taskId: string }) {
   const [editConKind, setEditConKind] = React.useState<TaskConstraint["kind"]>("deny");
 
   const loadTokens = React.useCallback(async () => {
+    if (!isAdmin) return;
     try {
       const resp = await api.tokensByModel(taskId);
       setModelTokens(resp.models);
     } catch {
       // 忽略：无 PG 时接口报错，卡片自然为空
     }
-  }, [taskId]);
+  }, [taskId, isAdmin]);
 
   const loadScope = React.useCallback(async () => {
     try {
@@ -467,32 +470,39 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {/* 新增表单 */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              className="h-7 min-w-56 flex-1 text-sm"
-              placeholder={ui("screen.27c7741caebcad")}
-              value={goalText}
-              onChange={(e) => setGoalText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void addGoal();
-              }}
-              disabled={goalBusy}
-            />
-            <Input
-              className="h-7 w-32 text-sm"
-              placeholder={ui("screen.bded0a7d463a70")}
-              value={goalVuln}
-              onChange={(e) => setGoalVuln(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void addGoal();
-              }}
-              disabled={goalBusy}
-            />
-            <Button size="sm" variant="outline" disabled={goalBusy || !goalText.trim()} onClick={() => void addGoal()}>
-              <PlusIcon className="size-3.5" /> {ui("screen.7a8a11ead50742")}
-            </Button>
-            {goalErr && <span className="text-xs text-red-500">{goalErr}</span>}
-          </div>
+          <AdminOnly>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                className="h-7 min-w-56 flex-1 text-sm"
+                placeholder={ui("screen.27c7741caebcad")}
+                value={goalText}
+                onChange={(e) => setGoalText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void addGoal();
+                }}
+                disabled={goalBusy}
+              />
+              <Input
+                className="h-7 w-32 text-sm"
+                placeholder={ui("screen.bded0a7d463a70")}
+                value={goalVuln}
+                onChange={(e) => setGoalVuln(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void addGoal();
+                }}
+                disabled={goalBusy}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={goalBusy || !goalText.trim()}
+                onClick={() => void addGoal()}
+              >
+                <PlusIcon className="size-3.5" /> {ui("screen.7a8a11ead50742")}
+              </Button>
+              {goalErr && <span className="text-xs text-red-500">{goalErr}</span>}
+            </div>
+          </AdminOnly>
           {/* 目标列表 */}
           {goals.length > 0 ? (
             <div className="flex flex-col gap-1.5">
@@ -549,24 +559,28 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                         {g.vulnclass}
                       </span>
                     )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 shrink-0 px-1.5"
-                      disabled={goalBusy}
-                      onClick={() => startEditGoal(g)}
-                    >
-                      <PencilIcon className="size-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 shrink-0 px-1.5"
-                      disabled={goalBusy}
-                      onClick={() => void removeGoal(g)}
-                    >
-                      <Trash2Icon className="size-3.5 text-red-500" />
-                    </Button>
+                    <AdminOnly>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 shrink-0 px-1.5"
+                        disabled={goalBusy}
+                        onClick={() => startEditGoal(g)}
+                      >
+                        <PencilIcon className="size-3.5" />
+                      </Button>
+                    </AdminOnly>
+                    <AdminOnly>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 shrink-0 px-1.5"
+                        disabled={goalBusy}
+                        onClick={() => void removeGoal(g)}
+                      >
+                        <Trash2Icon className="size-3.5 text-red-500" />
+                      </Button>
+                    </AdminOnly>
                   </div>
                 ),
               )}
@@ -591,35 +605,37 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {/* 新增表单 */}
-          <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect
-              size="sm"
-              value={conKind}
-              onChange={(e) => setConKind(e.target.value as TaskConstraint["kind"])}
-            >
-              <NativeSelectOption value="deny">{ui("screen.b645c326ce3ecb")}</NativeSelectOption>
-              <NativeSelectOption value="allow">{ui("screen.ce7ef28b670ade")}</NativeSelectOption>
-            </NativeSelect>
-            <Input
-              className="h-7 min-w-56 flex-1 text-sm"
-              placeholder={ui("screen.8a26794f3e2cef")}
-              value={conText}
-              onChange={(e) => setConText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void addConstraint();
-              }}
-              disabled={conBusy}
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={conBusy || !conText.trim()}
-              onClick={() => void addConstraint()}
-            >
-              <PlusIcon className="size-3.5" /> {ui("screen.7a8a11ead50742")}
-            </Button>
-            {conErr && <span className="text-xs text-red-500">{conErr}</span>}
-          </div>
+          <AdminOnly>
+            <div className="flex flex-wrap items-center gap-2">
+              <NativeSelect
+                size="sm"
+                value={conKind}
+                onChange={(e) => setConKind(e.target.value as TaskConstraint["kind"])}
+              >
+                <NativeSelectOption value="deny">{ui("screen.b645c326ce3ecb")}</NativeSelectOption>
+                <NativeSelectOption value="allow">{ui("screen.ce7ef28b670ade")}</NativeSelectOption>
+              </NativeSelect>
+              <Input
+                className="h-7 min-w-56 flex-1 text-sm"
+                placeholder={ui("screen.8a26794f3e2cef")}
+                value={conText}
+                onChange={(e) => setConText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void addConstraint();
+                }}
+                disabled={conBusy}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={conBusy || !conText.trim()}
+                onClick={() => void addConstraint()}
+              >
+                <PlusIcon className="size-3.5" /> {ui("screen.7a8a11ead50742")}
+              </Button>
+              {conErr && <span className="text-xs text-red-500">{conErr}</span>}
+            </div>
+          </AdminOnly>
           {/* 约束列表 */}
           {constraints.length > 0 ? (
             <div className="flex flex-col gap-1.5">
@@ -676,24 +692,28 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                       {c.kind === "allow" ? ui("screen.ce7ef28b670ade") : ui("screen.b645c326ce3ecb")}
                     </span>
                     <span className="min-w-0 flex-1 break-words">{c.text}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 shrink-0 px-1.5"
-                      disabled={conBusy}
-                      onClick={() => startEditConstraint(c)}
-                    >
-                      <PencilIcon className="size-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 shrink-0 px-1.5"
-                      disabled={conBusy}
-                      onClick={() => void removeConstraint(c)}
-                    >
-                      <Trash2Icon className="size-3.5 text-red-500" />
-                    </Button>
+                    <AdminOnly>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 shrink-0 px-1.5"
+                        disabled={conBusy}
+                        onClick={() => startEditConstraint(c)}
+                      >
+                        <PencilIcon className="size-3.5" />
+                      </Button>
+                    </AdminOnly>
+                    <AdminOnly>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 shrink-0 px-1.5"
+                        disabled={conBusy}
+                        onClick={() => void removeConstraint(c)}
+                      >
+                        <Trash2Icon className="size-3.5 text-red-500" />
+                      </Button>
+                    </AdminOnly>
                   </div>
                 ),
               )}
@@ -703,7 +723,9 @@ export function OverviewTab({ taskId }: { taskId: string }) {
           )}
         </CardContent>
       </Card>
-      <TaskInterceptRulesCard taskId={taskId} />
+      <AdminOnly>
+        <TaskInterceptRulesCard taskId={taskId} />
+      </AdminOnly>
       {coverage && coverage.enabled && coverage.scope_rows > 0 && (
         <Card>
           <CardHeader>
@@ -740,78 +762,80 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         </Card>
       )}
       {/* LLM Token 用量：按模型分组，数据来自 llm_records（需开启 LLM 录制）。 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <CoinsIcon className="size-4 text-amber-500" /> {ui("screen.a9f27504fc5dfa")}
-            <span className="text-muted-foreground text-xs font-normal">
-              {ui("screen.518ff9cbbd34ee")}
-              {tokenTotals.calls > 0 ? ui("screen.8ae5affe549abb", { v0: tokenTotals.calls }) : ""}
-              {ui("punctuation.f2e44c6c95")}
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {modelTokens.length > 0 ? (
-            <>
-              {/* 合计总览 */}
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-                <span className="tabular-nums">
-                  <span className="text-muted-foreground">{ui("screen.2087c777c06fef")}</span>
-                  <span className="font-semibold">{fmtTokens(tokenTotals.input)}</span>
-                </span>
-                <span className="tabular-nums">
-                  <span className="text-muted-foreground">{ui("screen.fb04addb4c2654")}</span>
-                  <span className="font-semibold">{fmtTokens(tokenTotals.output)}</span>
-                </span>
-                <span className="tabular-nums">
-                  <span className="text-muted-foreground">{ui("screen.ae5090199fb03c")}</span>
-                  <span className="font-semibold">{fmtTokens(tokenTotals.cacheRead)}</span>
-                </span>
-                <span className="tabular-nums">
-                  <span className="text-muted-foreground">{ui("screen.13b61c5f697b67")}</span>
-                  <span className="font-semibold text-emerald-500">
-                    {cacheHitRate(tokenTotals.cacheRead, tokenTotals.input)}
+      <AdminOnly>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CoinsIcon className="size-4 text-amber-500" /> {ui("screen.a9f27504fc5dfa")}
+              <span className="text-muted-foreground text-xs font-normal">
+                {ui("screen.518ff9cbbd34ee")}
+                {tokenTotals.calls > 0 ? ui("screen.8ae5affe549abb", { v0: tokenTotals.calls }) : ""}
+                {ui("punctuation.f2e44c6c95")}
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {modelTokens.length > 0 ? (
+              <>
+                {/* 合计总览 */}
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+                  <span className="tabular-nums">
+                    <span className="text-muted-foreground">{ui("screen.2087c777c06fef")}</span>
+                    <span className="font-semibold">{fmtTokens(tokenTotals.input)}</span>
                   </span>
-                </span>
-              </div>
-              {/* 按模型明细表 */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-muted-foreground border-b text-left text-xs">
-                      <th className="py-1.5 pr-3 font-medium">{ui("screen.c98e118e0a43f0")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.653b123c956d3b")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.2087c777c06fef")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.fb04addb4c2654")}</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.ae5090199fb03c")}</th>
-                      <th className="py-1.5 text-right font-medium">{ui("screen.da9e37af918721")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {modelTokens.map((m) => (
-                      <tr key={m.model} className="border-b last:border-0">
-                        <td className="max-w-[16rem] truncate py-1.5 pr-3 font-mono text-xs" title={m.model}>
-                          {m.model}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{m.calls}</td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.input_tokens)}</td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.output_tokens)}</td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_read_tokens)}</td>
-                        <td className="py-1.5 text-right tabular-nums text-emerald-500">
-                          {cacheHitRate(m.cache_read_tokens, m.input_tokens)}
-                        </td>
+                  <span className="tabular-nums">
+                    <span className="text-muted-foreground">{ui("screen.fb04addb4c2654")}</span>
+                    <span className="font-semibold">{fmtTokens(tokenTotals.output)}</span>
+                  </span>
+                  <span className="tabular-nums">
+                    <span className="text-muted-foreground">{ui("screen.ae5090199fb03c")}</span>
+                    <span className="font-semibold">{fmtTokens(tokenTotals.cacheRead)}</span>
+                  </span>
+                  <span className="tabular-nums">
+                    <span className="text-muted-foreground">{ui("screen.13b61c5f697b67")}</span>
+                    <span className="font-semibold text-emerald-500">
+                      {cacheHitRate(tokenTotals.cacheRead, tokenTotals.input)}
+                    </span>
+                  </span>
+                </div>
+                {/* 按模型明细表 */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-muted-foreground border-b text-left text-xs">
+                        <th className="py-1.5 pr-3 font-medium">{ui("screen.c98e118e0a43f0")}</th>
+                        <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.653b123c956d3b")}</th>
+                        <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.2087c777c06fef")}</th>
+                        <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.fb04addb4c2654")}</th>
+                        <th className="py-1.5 pr-3 text-right font-medium">{ui("screen.ae5090199fb03c")}</th>
+                        <th className="py-1.5 text-right font-medium">{ui("screen.da9e37af918721")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            <p className="text-muted-foreground text-sm">{ui("screen.2cba33889bbb40")}</p>
-          )}
-        </CardContent>
-      </Card>
+                    </thead>
+                    <tbody>
+                      {modelTokens.map((m) => (
+                        <tr key={m.model} className="border-b last:border-0">
+                          <td className="max-w-[16rem] truncate py-1.5 pr-3 font-mono text-xs" title={m.model}>
+                            {m.model}
+                          </td>
+                          <td className="py-1.5 pr-3 text-right tabular-nums">{m.calls}</td>
+                          <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.input_tokens)}</td>
+                          <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.output_tokens)}</td>
+                          <td className="py-1.5 pr-3 text-right tabular-nums">{fmtTokens(m.cache_read_tokens)}</td>
+                          <td className="py-1.5 text-right tabular-nums text-emerald-500">
+                            {cacheHitRate(m.cache_read_tokens, m.input_tokens)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <p className="text-muted-foreground text-sm">{ui("screen.2cba33889bbb40")}</p>
+            )}
+          </CardContent>
+        </Card>
+      </AdminOnly>
       {/* 测试范围：覆盖度分母 + 授权边界，可手动增删。 */}
       <Card>
         <CardHeader>
@@ -825,50 +849,52 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {/* 新增表单 */}
-          <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect
-              size="sm"
-              value={scopeKind}
-              onChange={(e) => setScopeKind(e.target.value as TaskScopeRow["kind"])}
-            >
-              <NativeSelectOption value="root_domain">{ui("screen.bc208f697acff9")}</NativeSelectOption>
-              <NativeSelectOption value="subdomain">{ui("screen.4b4788120c34db")}</NativeSelectOption>
-              <NativeSelectOption value="ip">IP</NativeSelectOption>
-              <NativeSelectOption value="cidr">{ui("screen.097e79b99ea5ca")}</NativeSelectOption>
-              <NativeSelectOption value="icp">ICP</NativeSelectOption>
-              <NativeSelectOption value="keyword">{ui("screen.1f7f0db90f932d")}</NativeSelectOption>
-              <NativeSelectOption value="company">{ui("screen.e06ff957ed48e8")}</NativeSelectOption>
-            </NativeSelect>
-            <Input
-              className="h-7 w-56 text-sm"
-              placeholder={
-                scopeKind === "company"
-                  ? ui("screen.8df2fce4fbb7e2")
-                  : scopeKind === "ip" || scopeKind === "cidr"
-                    ? ui("screen.af924e597043e2")
-                    : scopeKind === "icp"
-                      ? ui("screen.e1be8d821d9d6a")
-                      : scopeKind === "keyword"
-                        ? ui("screen.ecb61a559391db")
-                        : ui("screen.f51539de19d5cf")
-              }
-              value={scopeValueInput}
-              onChange={(e) => setScopeValueInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void addScope();
-              }}
-              disabled={scopeBusy}
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={scopeBusy || !scopeValueInput.trim()}
-              onClick={() => void addScope()}
-            >
-              <PlusIcon className="size-3.5" /> {ui("screen.7a8a11ead50742")}
-            </Button>
-            {scopeErr && <span className="text-xs text-red-500">{scopeErr}</span>}
-          </div>
+          <AdminOnly>
+            <div className="flex flex-wrap items-center gap-2">
+              <NativeSelect
+                size="sm"
+                value={scopeKind}
+                onChange={(e) => setScopeKind(e.target.value as TaskScopeRow["kind"])}
+              >
+                <NativeSelectOption value="root_domain">{ui("screen.bc208f697acff9")}</NativeSelectOption>
+                <NativeSelectOption value="subdomain">{ui("screen.4b4788120c34db")}</NativeSelectOption>
+                <NativeSelectOption value="ip">IP</NativeSelectOption>
+                <NativeSelectOption value="cidr">{ui("screen.097e79b99ea5ca")}</NativeSelectOption>
+                <NativeSelectOption value="icp">ICP</NativeSelectOption>
+                <NativeSelectOption value="keyword">{ui("screen.1f7f0db90f932d")}</NativeSelectOption>
+                <NativeSelectOption value="company">{ui("screen.e06ff957ed48e8")}</NativeSelectOption>
+              </NativeSelect>
+              <Input
+                className="h-7 w-56 text-sm"
+                placeholder={
+                  scopeKind === "company"
+                    ? ui("screen.8df2fce4fbb7e2")
+                    : scopeKind === "ip" || scopeKind === "cidr"
+                      ? ui("screen.af924e597043e2")
+                      : scopeKind === "icp"
+                        ? ui("screen.e1be8d821d9d6a")
+                        : scopeKind === "keyword"
+                          ? ui("screen.ecb61a559391db")
+                          : ui("screen.f51539de19d5cf")
+                }
+                value={scopeValueInput}
+                onChange={(e) => setScopeValueInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void addScope();
+                }}
+                disabled={scopeBusy}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={scopeBusy || !scopeValueInput.trim()}
+                onClick={() => void addScope()}
+              >
+                <PlusIcon className="size-3.5" /> {ui("screen.7a8a11ead50742")}
+              </Button>
+              {scopeErr && <span className="text-xs text-red-500">{scopeErr}</span>}
+            </div>
+          </AdminOnly>
           {/* 范围列表 */}
           {scope.length > 0 ? (
             <div className="flex flex-col gap-1.5">
@@ -880,14 +906,16 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                   <span className="min-w-0 flex-1 truncate font-mono text-xs">{scopeValue(row, ui)}</span>
                   <span className="text-muted-foreground shrink-0 text-xs">{SCOPE_SOURCE_LABELS(ui)[row.source]}</span>
                   {row.task_id.toString() === taskId ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 shrink-0 px-1.5"
-                      onClick={() => void removeScope(row)}
-                    >
-                      <Trash2Icon className="size-3.5 text-red-500" />
-                    </Button>
+                    <AdminOnly>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 shrink-0 px-1.5"
+                        onClick={() => void removeScope(row)}
+                      >
+                        <Trash2Icon className="size-3.5 text-red-500" />
+                      </Button>
+                    </AdminOnly>
                   ) : (
                     <span className="text-muted-foreground shrink-0 text-xs">{ui("screen.49f1e2b9d18b55")}</span>
                   )}
@@ -1023,26 +1051,30 @@ export function OverviewTab({ taskId }: { taskId: string }) {
                 {blocked.length} {ui("screen.bd8a7397256a08")}
               </span>
             </CardTitle>
-            <Button size="sm" variant="outline" disabled={rerunning.has("__all__")} onClick={() => void rerunAll()}>
-              <RefreshCwIcon className={`size-3.5 ${rerunning.has("__all__") ? "animate-spin" : ""}`} />
-              {ui("screen.70efdf3891038f")}
-            </Button>
+            <AdminOnly>
+              <Button size="sm" variant="outline" disabled={rerunning.has("__all__")} onClick={() => void rerunAll()}>
+                <RefreshCwIcon className={`size-3.5 ${rerunning.has("__all__") ? "animate-spin" : ""}`} />
+                {ui("screen.70efdf3891038f")}
+              </Button>
+            </AdminOnly>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {blocked.slice(0, 20).map((i) => (
               <div key={i.id} className="flex items-center gap-2 text-sm">
                 <StatusBadge domain="intent" value={i.state} />
                 <span className="min-w-0 flex-1 truncate">{i.payload}</span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 shrink-0 px-2 text-xs"
-                  disabled={rerunning.has(i.id)}
-                  onClick={() => void rerunOne(i.id)}
-                >
-                  <RefreshCwIcon className={`size-3 ${rerunning.has(i.id) ? "animate-spin" : ""}`} />
-                  {ui("screen.70defdcf7512ed")}
-                </Button>
+                <AdminOnly>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 shrink-0 px-2 text-xs"
+                    disabled={rerunning.has(i.id)}
+                    onClick={() => void rerunOne(i.id)}
+                  >
+                    <RefreshCwIcon className={`size-3 ${rerunning.has(i.id) ? "animate-spin" : ""}`} />
+                    {ui("screen.70defdcf7512ed")}
+                  </Button>
+                </AdminOnly>
               </div>
             ))}
             {blocked.length > 20 && (

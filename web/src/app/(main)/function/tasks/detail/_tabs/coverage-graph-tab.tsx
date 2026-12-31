@@ -17,6 +17,7 @@ import {
   Waypoints,
 } from "lucide-react";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -679,6 +680,7 @@ function FoldSheet({
 // ---------------------------------------------------------------------------
 function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; coverageEnabled?: boolean }) {
   const { ui, liveUI } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const [data, setData] = React.useState<{
     nodes: CoverageGraphNode[];
@@ -1161,7 +1163,7 @@ function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; covera
                 <RotateCcw className="size-3.5" />
                 <span className="hidden sm:inline">{ui("screen.764aba1c4a9d94")}</span>
               </Button>
-              {viewMode === "network" && (
+              {isAdmin && viewMode === "network" && (
                 <Button
                   variant="outline"
                   size="sm"

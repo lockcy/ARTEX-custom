@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { ApprovalDetail } from "@/components/approval-records";
 import { Markdown } from "@/components/markdown";
 import { Badge } from "@/components/ui/badge";
@@ -158,6 +159,7 @@ function ActivityTime({ ts }: { ts: string }) {
 // available immediately without waiting for the detail load.
 function InterceptCard({ step, getDetail }: { step: Activity; getDetail: (seq: number) => Promise<string> }) {
   const { t: translate } = useLiveTranslation();
+  const isAdmin = useIsAdmin();
   // extract pending_id from summary: "工具 Bash 请求审批 (#42)"
   const pendingId = React.useMemo(() => {
     const m = /\(#(\d+)\)/.exec(step.summary);
@@ -257,7 +259,7 @@ function InterceptCard({ step, getDetail }: { step: Activity; getDetail: (seq: n
           </div>
         </div>
 
-        {step.inherited ? (
+        {!isAdmin ? null : step.inherited ? (
           <Badge variant="outline">{translate("chatUI.readOnlyHistory")}</Badge>
         ) : decided ? (
           <span
@@ -355,6 +357,7 @@ function ToolBlock({
   focused?: boolean;
 }) {
   const { t: translate } = useLiveTranslation();
+  const isAdmin = useIsAdmin();
   const [open, setOpen] = React.useState(focused);
   const targetRef = React.useRef<HTMLElement>(null);
   const [parts, setParts] = React.useState<{ kind: "command" | "output"; text: string; failed?: boolean }[] | null>(
@@ -455,8 +458,14 @@ function ToolBlock({
       aria-label={focused ? translate("chatUI.focusedCall", { seq: use?.seq }) : undefined}
       className={focused ? "rounded-lg border-2 border-primary bg-primary/5 p-3 text-xs" : "text-xs"}
     >
-      <button type="button" onClick={toggle} className="flex w-full items-start gap-2 py-1 text-left hover:bg-muted/40">
-        <span className="mt-0.5 text-muted-foreground">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={!isAdmin}
+        title={isAdmin ? undefined : translate("chatUI.toolDetailsRestricted")}
+        className="flex w-full items-start gap-2 py-1 text-left enabled:hover:bg-muted/40"
+      >
+        <span className={"mt-0.5 text-muted-foreground" + (isAdmin ? "" : " invisible")}>
           {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
         </span>
         <ToolIcon className={"mt-0.5 size-3.5 shrink-0 " + (running ? "text-sky-600 dark:text-sky-400" : statusTone)} />
@@ -699,6 +708,9 @@ function ExecView({
 }) {
   const { t: translate } = useLiveTranslation();
   const showWorker = new Set(activity.map((a) => a.worker)).size > 1;
+  const isAdmin = useIsAdmin();
+  // The backend blanks reasoning for read-only accounts; skip the empty rows.
+  const shown = isAdmin ? activity : activity.filter((step) => step.kind !== "thinking");
   // default detail fetcher: the task-scoped activity endpoint. The chat page passes
   // its own (conversation-scoped) fetcher instead.
   const getDetail = React.useCallback(
@@ -707,7 +719,7 @@ function ExecView({
   );
   return (
     <div className="flex flex-col">
-      {groupSteps(activity, !!chat).map((g) =>
+      {groupSteps(shown, !!chat).map((g) =>
         g.type === "round" ? (
           <div key={"r" + g.key} className="my-2 flex items-center gap-2 text-[10px] font-medium text-muted-foreground">
             <span className="h-px flex-1 bg-border" />

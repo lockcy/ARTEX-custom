@@ -404,6 +404,11 @@ func (s *Server) listAssets(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if isViewer(r) {
+		for _, a := range assets {
+			hideAssetCredentials(a)
+		}
+	}
 	writeJSON(w, 200, map[string]any{
 		"count":  len(assets),
 		"total":  total,

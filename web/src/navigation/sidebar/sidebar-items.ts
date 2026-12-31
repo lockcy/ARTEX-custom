@@ -23,6 +23,7 @@ import {
   Sparkles,
   Target,
   Terminal,
+  Users,
   Wrench,
 } from "lucide-react";
 
@@ -45,6 +46,8 @@ interface NavItemBase {
   badge?: NavBadge;
   disabled?: boolean;
   newTab?: boolean;
+  // Shown to read-only accounts too; everything else is for administrators.
+  viewer?: boolean;
 }
 
 export interface NavMainLinkItem extends NavItemBase {
@@ -69,16 +72,16 @@ export const sidebarItems: NavGroup[] = [
     id: 1,
     label: "功能",
     items: [
-      { id: "dashboard", title: "仪表盘", url: "/dashboard", icon: LayoutDashboard },
+      { id: "dashboard", title: "仪表盘", url: "/dashboard", icon: LayoutDashboard, viewer: true },
       { id: "chat", title: "对话", url: "/chat", icon: MessageSquare },
-      { id: "tasks", title: "任务", url: "/function/tasks", icon: Target },
+      { id: "tasks", title: "任务", url: "/function/tasks", icon: Target, viewer: true },
       { id: "schedules", title: "计划任务", url: "/function/schedules", icon: CalendarClock },
-      { id: "findings", title: "发现", url: "/function/findings", icon: Bug },
+      { id: "findings", title: "发现", url: "/function/findings", icon: Bug, viewer: true },
       { id: "traffic", title: "流量", url: "/function/traffic", icon: Activity },
       { id: "repeater", title: "请求重发", url: "/function/repeater", icon: Repeat },
       { id: "commands", title: "工具执行", url: "/function/commands", icon: Terminal },
       { id: "llm-records", title: "LLM 录制", url: "/function/llm-records", icon: Radio },
-      { id: "assets", title: "资产", url: "/function/assets", icon: Network },
+      { id: "assets", title: "资产", url: "/function/assets", icon: Network, viewer: true },
       { id: "sync", title: "资产同步", url: "/function/sync", icon: FolderSync },
       { id: "workspace", title: "工作空间", url: "/function/workspace", icon: FolderOpen },
     ],
@@ -100,13 +103,19 @@ export const sidebarItems: NavGroup[] = [
       { id: "proxy", title: "代理与出口", url: "/system/proxy", icon: Radio },
       { id: "logs", title: "日志", url: "/system/logs", icon: ScrollText },
       { id: "settings", title: "系统配置", url: "/system/settings", icon: Settings2 },
+      { id: "accounts", title: "账号管理", url: "/system/accounts", icon: Users },
     ],
   },
 ];
 
 // Rebuild display labels when the active language changes; IDs and URLs stay stable.
-export function getSidebarItems(t: (key: string) => string): NavGroup[] {
-  return sidebarItems.map((group) => ({
+export function getSidebarItems(t: (key: string) => string, isAdmin = true): NavGroup[] {
+  const groups = isAdmin
+    ? sidebarItems
+    : sidebarItems
+        .map((group) => ({ ...group, items: group.items.filter((item) => item.viewer) }))
+        .filter((group) => group.items.length > 0);
+  return groups.map((group) => ({
     ...group,
     label: t(group.id === 1 ? "nav.features" : "nav.system"),
     items: group.items.map((item) => ({
@@ -115,4 +124,12 @@ export function getSidebarItems(t: (key: string) => string): NavGroup[] {
       ...(item.subItems ? { subItems: item.subItems.map((sub) => ({ ...sub, title: t(`nav.${sub.id}`) })) } : {}),
     })),
   }));
+}
+
+// The pages a read-only account may open, including the pages below them.
+export function viewerCanOpen(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "");
+  return sidebarItems
+    .flatMap((group) => group.items)
+    .some((item) => item.viewer && "url" in item && (path === item.url || path.startsWith(`${item.url}/`)));
 }

@@ -55,6 +55,10 @@ type Server struct {
 	jwtKey    []byte // HS256 signing key loaded from / generated into dataDir/jwt.key
 	basicAuth basicAuthGate
 
+	loginLimit loginLimiter // failed-login throttle, see accounts.go
+	// accountsOverride replaces the PostgreSQL-backed account store in tests.
+	accountsOverride accountStore
+
 	// mcpStoreOverride replaces the PostgreSQL-backed MCP server store in tests.
 	mcpStoreOverride mcpStore
 	// mcpCreateMu serializes MCP task creation so a token's quota check and the
@@ -825,11 +829,19 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	s.registerSideRoutes(mux)
 
-	// Auth routes — exempt from JWT check (handled in requireAuth)
+	// Auth routes — status/init/login are exempt from the session check (requireAuth)
 	mux.HandleFunc("GET /api/auth/status", s.authStatus)
 	mux.HandleFunc("POST /api/auth/init", s.authInit)
 	mux.HandleFunc("POST /api/auth/login", s.authLogin)
+	mux.HandleFunc("GET /api/auth/me", s.authMe)
 	mux.HandleFunc("POST /api/auth/change-password", s.authChangePassword)
+	// 账号管理：不在只读账号的允许名单里，因此只有管理员能调用（access.go）。
+	mux.HandleFunc("GET /api/users", s.listUsers)
+	mux.HandleFunc("POST /api/users", s.createUser)
+	mux.HandleFunc("PATCH /api/users/{id}", s.updateUser)
+	mux.HandleFunc("POST /api/users/{id}/password", s.resetUserPassword)
+	mux.HandleFunc("DELETE /api/users/{id}", s.deleteUser)
+	mux.HandleFunc("GET /api/account-audit", s.listAccountAudit)
 	mux.HandleFunc("GET /api/basic-auth/check", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusNoContent)
@@ -1566,6 +1578,9 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request) {
 		dto.WorkerActualCount, dto.WorkerTargetCount = s.engine.WorkerCounts(t)
 		applyTaskArchiveBlocker(&dto, archiveBlockers)
 		s.applyTaskProxyDTO(&dto)
+		if isViewer(r) {
+			dto.ProxyRoute = nil
+		}
 		metric := metrics[t.ExpID]
 		dto.Tokens = tokenTotalDTO(metric.Tokens)
 		// prefer the live in-memory heartbeat (fresher) and fall back to the
@@ -2466,6 +2481,9 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request) {
 	archiveBlockers, _ := s.m.PG().TaskArchiveBlockers()
 	applyTaskArchiveBlocker(&dto, archiveBlockers)
 	s.applyTaskProxyDTO(&dto)
+	if isViewer(r) {
+		dto.ProxyRoute = nil
+	}
 	writeJSON(w, 200, dto)
 }
 
@@ -2854,6 +2872,10 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	scope := q.Get("scope")
 	format := q.Get("format")
+	if format == "md-zip" && isViewer(r) { // 压缩包里带完整的请求和响应
+		writeForbidden(w)
+		return
+	}
 
 	var ids []int64
 	var filter db.FindingFilter
@@ -2913,6 +2935,11 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			writeErr(w, 500, err.Error())
 			return
+		}
+	}
+	if isViewer(r) {
+		for _, f := range fs {
+			f.TrafficBindings = nil
 		}
 	}
 	now := time.Now()
@@ -3630,6 +3657,7 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	hideToolIO(r, items)
 	writeJSON(w, 200, map[string]any{"items": activityDTOs(items), "cursor": cursor})
 }
 
@@ -3760,6 +3788,7 @@ func (s *Server) activityHistory(w http.ResponseWriter, r *http.Request) {
 	if len(items) > 0 {
 		earliest = items[0].ID
 	}
+	hideToolIO(r, items)
 	writeJSON(w, 200, map[string]any{
 		"items":           activityDTOs(items),
 		"snapshot_cursor": snapshot,
@@ -3979,6 +4008,9 @@ func (s *Server) streamActivity(w http.ResponseWriter, r *http.Request) {
 	// Emit a standard SSE id: line so the browser echoes it as Last-Event-ID on
 	// auto-reconnect (see cursor precedence above).
 	sendSSE := func(a db.Activity) {
+		if isViewer(r) {
+			a = withoutToolIO(a)
+		}
 		b, _ := json.Marshal(activityDTO(a))
 		fmt.Fprintf(w, "id: %d\ndata: %s\n\n", a.ID, b)
 		flusher.Flush()
@@ -4044,6 +4076,17 @@ func (s *Server) activityDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	seq, _ := strconv.ParseInt(r.PathValue("seq"), 10, 64)
+	if isViewer(r) {
+		kind, err := s.m.pg.ActivityKind(r.Context(), seq)
+		if err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		if !viewerActivityDetailKinds[kind] {
+			writeForbidden(w)
+			return
+		}
+	}
 	d, err := taskActivityDetail(t, seq)
 	if err != nil {
 		writeErr(w, 500, err.Error())

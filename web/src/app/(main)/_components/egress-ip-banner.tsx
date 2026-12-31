@@ -5,6 +5,7 @@ import * as React from "react";
 import type { TFunction } from "i18next";
 import { Globe2Icon, Loader2Icon, RefreshCwIcon, XIcon } from "lucide-react";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { Button } from "@/components/ui/button";
 import { useLiveTranslation } from "@/i18n/use-live-translation";
 import { api } from "@/lib/api";
@@ -24,6 +25,7 @@ type EgressIpContextValue = {
 const EgressIpContext = React.createContext<EgressIpContextValue | null>(null);
 
 export function EgressIpProvider({ children }: { children: React.ReactNode }) {
+  const isAdmin = useIsAdmin();
   const [enabled, setEnabledState] = React.useState(false);
   const [report, setReport] = React.useState<EgressReport | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -47,6 +49,7 @@ export function EgressIpProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let cancelled = false;
     api
       .settings()
@@ -61,7 +64,7 @@ export function EgressIpProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [probeForProxy]);
+  }, [isAdmin, probeForProxy]);
 
   React.useEffect(() => {
     if (!enabled) return;
