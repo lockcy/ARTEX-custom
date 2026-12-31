@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { RotateCcwIcon } from "lucide-react";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { FindingRetestDialog } from "@/components/finding-retest-dialog";
 import { Markdown } from "@/components/markdown";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -47,6 +48,7 @@ export function FindingRetestPanel({
   onCompleted?: () => void;
 }) {
   const { ui } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const [items, setItems] = React.useState<FindingRetest[] | null>(null);
   const [error, setError] = React.useState("");
@@ -93,7 +95,7 @@ export function FindingRetestPanel({
           <CardTitle>{ui("screen.34e46240160a0e")}</CardTitle>
           <CardDescription>{ui("screen.3b1058214c4125")}</CardDescription>
         </div>
-        {running?.conversation_id != null ? (
+        {isAdmin && running?.conversation_id != null ? (
           <Button asChild variant="outline" size="sm">
             <Link href={`/chat?c=${running.conversation_id}`} title={ui("screen.5a43849420b2d1")}>
               <Spinner data-icon="inline-start" aria-hidden="true" />
@@ -101,7 +103,7 @@ export function FindingRetestPanel({
             </Link>
           </Button>
         ) : null}
-        {!running && !readOnly ? (
+        {isAdmin && !running && !readOnly ? (
           <Button size="sm" onClick={() => setOpen(true)} disabled={items === null || !!error}>
             <RotateCcwIcon data-icon="inline-start" />
             {ui("screen.6ab221ef2cd0f3")}
@@ -143,7 +145,7 @@ export function FindingRetestPanel({
                   <span className="text-muted-foreground text-xs">
                     #{item.id} · {new Date(item.created_at).toLocaleString(ui("screen.91610255157661"))}
                   </span>
-                  {item.conversation_id != null ? (
+                  {!isAdmin ? null : item.conversation_id != null ? (
                     <Button asChild variant="ghost" size="sm" className="ml-auto">
                       <Link href={`/chat?c=${item.conversation_id}`}>{ui("screen.f2b4237b35f0b3")}</Link>
                     </Button>

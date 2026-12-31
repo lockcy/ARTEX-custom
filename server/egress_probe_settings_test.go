@@ -41,7 +41,7 @@ func TestEgressProbeSettingsPersistence(t *testing.T) {
 		cancel()
 		s.Close()
 	}()
-	token, err := signJWT(s.jwtKey)
+	token, err := s.signSession(testAdminAccount(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -159,7 +159,7 @@ func newSideHTTPFixture(t *testing.T) *sideHTTPFixture {
 			s.provByProfile[active.ID] = &provEntry{prov: p, cfg: activeCfg}
 		}
 	}
-	token, err := signJWT(s.jwtKey)
+	token, err := s.signSession(testAdminAccount(t, s))
 	if err != nil {
 		t.Fatal(err)
 	}

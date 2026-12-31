@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { toast } from "sonner";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { FindingCaseMembers, FindingCaseReviewPanel, FindingSeverityCounts } from "@/components/finding-case-list";
 import { Markdown } from "@/components/markdown";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -62,7 +63,9 @@ function CaseDetail() {
       clearTimeout(timer);
     };
   }, [id, contextTask, refresh]);
-  const readOnly = !!contextTask && contextTask !== data?.case.task_id;
+  const isAdmin = useIsAdmin();
+  const inherited = !!contextTask && contextTask !== data?.case.task_id;
+  const readOnly = inherited || !isAdmin;
   const select = (fid: string, on: boolean) =>
     setSelected((v) => {
       const n = new Set(v);
@@ -122,7 +125,7 @@ function CaseDetail() {
           <AlertDescription>{ui("screen.8da7ac0026e848")}</AlertDescription>
         </Alert>
       ) : null}
-      {readOnly ? (
+      {inherited ? (
         <Alert>
           <AlertDescription>{ui("screen.cae190b24fd138")}</AlertDescription>
         </Alert>

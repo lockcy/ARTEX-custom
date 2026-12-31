@@ -124,6 +124,7 @@ function mount() {
         return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
       if (id === "@antv/g6") return { Graph };
       if (id === "@/i18n/use-ui-translation") return { useUITranslation: () => ({ ui, liveUI: ui }) };
+      if (id === "@/components/account-provider") return { useIsAdmin: () => true };
       if (id === "@/lib/api")
         return {
           api: {

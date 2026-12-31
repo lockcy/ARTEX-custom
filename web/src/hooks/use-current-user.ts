@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import { auth, type CurrentUser } from "@/lib/auth";
+import { useAccount } from "@/components/account-provider";
 
-const FALLBACK: CurrentUser = { id: "1", name: "ARTEX", username: "artex", email: "", avatar: "", role: "operator" };
+export interface CurrentUser {
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+}
 
+// The signed-in account in the shape the sidebar and the account menu display.
 export function useCurrentUser(): CurrentUser {
-  const [user, setUser] = useState<CurrentUser>(FALLBACK);
-
-  useEffect(() => {
-    const u = auth.getCurrentUser();
-    if (u) setUser(u);
-  }, []);
-
-  return user;
+  const { t } = useTranslation();
+  const { account } = useAccount();
+  return { id: String(account.id), name: account.username, avatar: "", role: t(`account.role.${account.role}`) };
 }

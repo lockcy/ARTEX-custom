@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArchiveIcon, ArrowLeftIcon, BrainIcon, CheckIcon, CircleAlertIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { AdminOnly, useIsAdmin } from "@/components/account-provider";
 import { IntelligencePanel } from "@/components/intelligence-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
@@ -57,6 +58,12 @@ import { RetestsTab } from "./_tabs/retests-tab";
 import { SessionsTab } from "./_tabs/sessions-tab";
 import { TaskSandboxControl } from "./_components/task-sandbox-control";
 import { TaskProxyPopoverControl } from "@/components/proxy-route-selector";
+
+// Raw traffic, collected credentials, files and approvals are for administrators.
+const ADMIN_TABS = new Set(["intelligence", "traffic", "files", "intercept"]);
+
+const visibleTabs = (ui: UITranslate, isAdmin: boolean) =>
+  isAdmin ? TABS(ui) : TABS(ui).filter((item) => !ADMIN_TABS.has(item.value));
 
 const TABS = (ui: UITranslate) => [
   { value: "sessions", label: ui("screen.a63280253f17d4") },
@@ -249,50 +256,52 @@ function TaskWorkerControl({ task, onUpdated }: { task: Task; onUpdated: (task: 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <span className="tabular-nums">{ui("taskWorkers.counts", { actual: actual ?? "—", target: target ?? "—" })}</span>
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (next) setDraft(String(task.worker_count ?? 0));
-        }}
-      >
-        <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className="h-7 text-xs">
-            {ui("taskWorkers.edit")}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-[min(25rem,calc(100vw-2rem))] gap-4 p-4">
-          <PopoverHeader>
-            <PopoverTitle>{ui("taskWorkers.edit")}</PopoverTitle>
-            <PopoverDescription>{ui("taskWorkers.help")}</PopoverDescription>
-          </PopoverHeader>
-          <form onSubmit={save} className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="task-worker-count">{ui("taskWorkers.label")}</Label>
-              <Input
-                id="task-worker-count"
-                type="number"
-                min={0}
-                max={MAX_TASK_WORKER_COUNT}
-                step={1}
-                value={draft}
-                disabled={saving}
-                onChange={(event) => setDraft(event.target.value)}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">{ui("taskWorkers.transitionHelp")}</p>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} disabled={saving}>
-                {ui("screen.3fd47edce45b36")}
-              </Button>
-              <Button type="submit" size="sm" disabled={saving}>
-                {saving && <Spinner data-icon="inline-start" />}
-                {ui(saving ? "screen.a1a1720d3eb58a" : "screen.a3030bf8f16dc6")}
-              </Button>
-            </div>
-          </form>
-        </PopoverContent>
-      </Popover>
+      <AdminOnly>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (next) setDraft(String(task.worker_count ?? 0));
+          }}
+        >
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" className="h-7 text-xs">
+              {ui("taskWorkers.edit")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-[min(25rem,calc(100vw-2rem))] gap-4 p-4">
+            <PopoverHeader>
+              <PopoverTitle>{ui("taskWorkers.edit")}</PopoverTitle>
+              <PopoverDescription>{ui("taskWorkers.help")}</PopoverDescription>
+            </PopoverHeader>
+            <form onSubmit={save} className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="task-worker-count">{ui("taskWorkers.label")}</Label>
+                <Input
+                  id="task-worker-count"
+                  type="number"
+                  min={0}
+                  max={MAX_TASK_WORKER_COUNT}
+                  step={1}
+                  value={draft}
+                  disabled={saving}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{ui("taskWorkers.transitionHelp")}</p>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} disabled={saving}>
+                  {ui("screen.3fd47edce45b36")}
+                </Button>
+                <Button type="submit" size="sm" disabled={saving}>
+                  {saving && <Spinner data-icon="inline-start" />}
+                  {ui(saving ? "screen.a1a1720d3eb58a" : "screen.a3030bf8f16dc6")}
+                </Button>
+              </div>
+            </form>
+          </PopoverContent>
+        </Popover>
+      </AdminOnly>
       {draining && <span className="text-amber-600">{ui("taskWorkers.draining")}</span>}
     </div>
   );
@@ -300,6 +309,7 @@ function TaskWorkerControl({ task, onUpdated }: { task: Task; onUpdated: (task: 
 
 function TaskDetailInner() {
   const { ui, liveUI } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -310,24 +320,29 @@ function TaskDetailInner() {
   const requestedTab = searchParams.get("tab") ?? "sessions";
   const normalizedRequestedTab = requestedTab === "http-history" ? "traffic" : requestedTab;
   const [tab, setTab] = React.useState(
-    TABS(ui).some((item) => item.value === normalizedRequestedTab) ? normalizedRequestedTab : "sessions",
+    visibleTabs(ui, isAdmin).some((item) => item.value === normalizedRequestedTab)
+      ? normalizedRequestedTab
+      : "sessions",
   );
   React.useEffect(() => {
-    if (TABS(liveUI).some((item) => item.value === normalizedRequestedTab)) setTab(normalizedRequestedTab);
-  }, [normalizedRequestedTab, liveUI]);
+    if (visibleTabs(liveUI, isAdmin).some((item) => item.value === normalizedRequestedTab))
+      setTab(normalizedRequestedTab);
+  }, [normalizedRequestedTab, liveUI, isAdmin]);
   const [interceptPendingCount, setInterceptPendingCount] = React.useState(0);
   const [pendingAgentNames, setPendingAgentNames] = React.useState<string[]>([]);
   const [profiles, setProfiles] = React.useState<LLMProfile[]>([]);
   const [archiving, setArchiving] = React.useState(false);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     api
       .llmProfiles()
       .then(setProfiles)
       .catch(() => setProfiles([]));
-  }, []);
+  }, [isAdmin]);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let alive = true;
     let inFlight = false;
     setInterceptPendingCount(0);
@@ -360,7 +375,7 @@ function TaskDetailInner() {
       clearInterval(t);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [id]);
+  }, [id, isAdmin]);
 
   const taskLoadInFlight = React.useRef<string | null>(null);
   const load = React.useCallback(() => {
@@ -499,47 +514,51 @@ function TaskDetailInner() {
             {task.id}
           </code>
           <Separator orientation="vertical" className="mx-1 hidden h-4 sm:block" />
-          <TaskLLMControl task={task} profiles={profiles} onUpdated={load} />
-          <TaskProxyPopoverControl taskId={task.id} proxyRoute={task.proxy_route} onUpdated={load} />
-          <TaskSandboxControl task={task} onTaskUpdated={load} />
+          <AdminOnly>
+            <TaskLLMControl task={task} profiles={profiles} onUpdated={load} />
+            <TaskProxyPopoverControl taskId={task.id} proxyRoute={task.proxy_route} onUpdated={load} />
+            <TaskSandboxControl task={task} onTaskUpdated={load} />
+          </AdminOnly>
           <StatusBadge
             stopReason={task.stop_reason}
             domain={terminal ? "task" : "engine"}
             value={terminal ? task.status : engineMode}
             dot
           />
-          {canArchive ? (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>{archiveTrigger}</AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    {ui("screen.298f599bebbbb5")}
-                    {task.id}
-                    {ui("punctuation.d6a4e79b56")}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>{ui("screen.edf90f6ca73fe6")}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{ui("screen.2cd0f3be8738a8")}</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => void archiveTask()}>
-                    {ui("screen.7850c90df42f60")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">{archiveTrigger}</span>
-              </TooltipTrigger>
-              <TooltipContent>{archiveDisabledReason}</TooltipContent>
-            </Tooltip>
-          )}
-          <Button size="sm" variant={controlVariant} onClick={togglePause} disabled={terminal}>
-            {controlIcon}
-            {controlLabel}
-          </Button>
+          <AdminOnly>
+            {canArchive ? (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>{archiveTrigger}</AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      {ui("screen.298f599bebbbb5")}
+                      {task.id}
+                      {ui("punctuation.d6a4e79b56")}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>{ui("screen.edf90f6ca73fe6")}</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{ui("screen.2cd0f3be8738a8")}</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => void archiveTask()}>
+                      {ui("screen.7850c90df42f60")}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">{archiveTrigger}</span>
+                </TooltipTrigger>
+                <TooltipContent>{archiveDisabledReason}</TooltipContent>
+              </Tooltip>
+            )}
+            <Button size="sm" variant={controlVariant} onClick={togglePause} disabled={terminal}>
+              {controlIcon}
+              {controlLabel}
+            </Button>
+          </AdminOnly>
         </div>
         <p className="truncate text-xs text-muted-foreground">{task.goal}</p>
         <TaskWorkerControl
@@ -573,7 +592,7 @@ function TaskDetailInner() {
                 {task.reconnect.last_error}
               </span>
             )}
-            {task.pause_reason === "paused_by_proxy" && (
+            {isAdmin && task.pause_reason === "paused_by_proxy" && (
               <Button
                 size="sm"
                 variant="outline"
@@ -602,7 +621,7 @@ function TaskDetailInner() {
         {/* Tabs */}
         <div className="no-scrollbar min-w-0 overflow-x-auto">
           <TabsList variant="default" className="min-w-max">
-            {TABS(ui).map((t) => (
+            {visibleTabs(ui, isAdmin).map((t) => (
               <TabsTrigger key={t.value} value={t.value}>
                 {t.label}
                 {t.value === "intercept" && interceptPendingCount > 0 && (

@@ -5,6 +5,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { Search } from "lucide-react";
+import { useIsAdmin } from "@/components/account-provider";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,8 @@ function groupBy(items: SearchItem[]) {
 
 export function SearchDialog() {
   const { t } = useTranslation();
-  const searchItems: SearchItem[] = getSidebarItems(t)
+  const isAdmin = useIsAdmin();
+  const searchItems: SearchItem[] = getSidebarItems(t, isAdmin)
     .flatMap((group) =>
       group.items.flatMap((item) =>
         item.subItems

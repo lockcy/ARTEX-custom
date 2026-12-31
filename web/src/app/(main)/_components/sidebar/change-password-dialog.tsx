@@ -5,6 +5,7 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { useAccount } from "@/components/account-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,15 +19,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { localizedError } from "@/i18n/errors";
 import { api } from "@/lib/api";
+import { auth } from "@/lib/auth";
 
 export function ChangePasswordDialog({
   open,
   onOpenChange,
+  required = false,
 }: {
   readonly open: boolean;
+  // First sign-in with a password an administrator chose: no way around it.
+  readonly required?: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { account, setAccount } = useAccount();
   const [oldPassword, setOldPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
@@ -41,6 +47,11 @@ export function ChangePasswordDialog({
     }
   }, [open]);
 
+  function signOut() {
+    auth.clearToken();
+    window.location.href = "/login";
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!oldPassword || !newPassword) {
@@ -54,9 +65,14 @@ export function ChangePasswordDialog({
     setSaving(true);
     api
       .changePassword(oldPassword, newPassword)
-      .then(() => {
+      .then((changed) => {
+        // Changing the password ends every earlier session, this one included.
+        auth.setToken(changed.token);
         toast.success(t("account.passwordChanged"));
         onOpenChange(false);
+        // Live streams opened with the old session have been closed; start afresh.
+        if (required) setAccount(changed.account);
+        else setTimeout(() => window.location.reload(), 800);
       })
       .catch((err) => toast.error(t("account.changeFailed", { message: localizedError(err, t) })))
       .finally(() => setSaving(false));
@@ -64,13 +80,12 @@ export function ChangePasswordDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" showCloseButton={!required}>
         <form onSubmit={submit}>
           <DialogHeader>
             <DialogTitle>{t("account.changePassword")}</DialogTitle>
             <DialogDescription>
-              {t("account.usernameFixed")} <b>ARTEX</b>
-              {t("account.tokenNotice")}
+              {t(required ? "account.initialPasswordNotice" : "account.tokenNotice", { username: account.username })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 py-4">
@@ -109,9 +124,15 @@ export function ChangePasswordDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              {t("common.cancel")}
-            </Button>
+            {required ? (
+              <Button type="button" variant="outline" onClick={signOut} disabled={saving}>
+                {t("account.logout")}
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+                {t("common.cancel")}
+              </Button>
+            )}
             <Button type="submit" disabled={saving}>
               {saving ? t("account.changing") : t("account.confirmChange")}
             </Button>

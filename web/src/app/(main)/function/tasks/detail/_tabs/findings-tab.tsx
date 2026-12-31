@@ -15,6 +15,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { AdminOnly, useIsAdmin } from "@/components/account-provider";
 import { FindingCaseList } from "@/components/finding-case-list";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,7 @@ function Row({
   onStatus: (f: Finding, next: FindingStatus) => void;
 }) {
   const { ui } = useUITranslation();
+  const isAdmin = useIsAdmin();
 
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
@@ -118,7 +120,7 @@ function Row({
             {f.assets.length > 2 && <span className="text-xs text-muted-foreground">+{f.assets.length - 2}</span>}
           </div>
         )}
-        {f.finding_id && !f.inherited ? (
+        {isAdmin && f.finding_id && !f.inherited ? (
           <Select value={f.status} onValueChange={(v) => onStatus(f, v as FindingStatus)}>
             <SelectTrigger size="sm" className="h-7 w-28 shrink-0 border-none px-1 shadow-none focus-visible:ring-0">
               <StatusBadge domain="finding" value={f.status} dot />
@@ -324,17 +326,19 @@ export function FindingsTab({ taskId }: { taskId: string }) {
             {ui("screen.44ce7ae909bbb2")}
           </Button>
         </form>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="ml-auto"
-          disabled={reviewing || ownFindingsCount < 2}
-          onClick={doAutoMerge}
-        >
-          {reviewing ? <Spinner /> : <SparklesIcon />}
-          {reviewing ? t("findingsAutoMerge.running") : t("findingsAutoMerge.button")}
-        </Button>
+        <AdminOnly>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            disabled={reviewing || ownFindingsCount < 2}
+            onClick={doAutoMerge}
+          >
+            {reviewing ? <Spinner /> : <SparklesIcon />}
+            {reviewing ? t("findingsAutoMerge.running") : t("findingsAutoMerge.button")}
+          </Button>
+        </AdminOnly>
       </div>
       <FindingCaseList
         query={{

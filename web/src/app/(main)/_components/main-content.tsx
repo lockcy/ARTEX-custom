@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 
 import { useTranslation } from "react-i18next";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -47,6 +48,7 @@ export function MainContent({ children }: { children: ReactNode }) {
 function MainContentInner({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const currentUser = useCurrentUser();
+  const isAdmin = useIsAdmin();
   const pathname = usePathname();
   const [version, setVersion] = useState("");
 
@@ -78,9 +80,7 @@ function MainContentInner({ children }: { children: ReactNode }) {
             />
             <SearchDialog />
           </div>
-          <div className="min-w-0 flex-1">
-            <EgressIpNavbar />
-          </div>
+          <div className="min-w-0 flex-1">{isAdmin ? <EgressIpNavbar /> : null}</div>
           <div className="flex shrink-0 items-center gap-2">
             <LiveClock />
             {version && (
@@ -88,7 +88,7 @@ function MainContentInner({ children }: { children: ReactNode }) {
                 {t("common.version")} · {version}
               </span>
             )}
-            <UpdateBadge />
+            {isAdmin ? <UpdateBadge /> : null}
             <LanguageSwitcher />
             <LayoutControls />
             <ThemeSwitcher />

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDownIcon, ChevronRightIcon, LoaderCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { useIsAdmin } from "@/components/account-provider";
 import { HttpCodeBlock } from "@/components/http-code-block";
 import { Markdown } from "@/components/markdown";
 import { headersFromReqHead, requestFromEvidence } from "@/components/repeater/repeater-http";
@@ -109,6 +110,7 @@ function PacketDisclosure({
   bindingId?: string;
   contextTask?: string;
 }) {
+  const isAdmin = useIsAdmin();
   const { ui } = useUITranslation();
 
   const [open, setOpen] = React.useState(false);
@@ -136,7 +138,11 @@ function PacketDisclosure({
   }, [bindingId, contextTask, detail, findingId, open]);
 
   if (!bindingId) {
-    return <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">{ui("screen.8aa9c9a7dc4c02")}</p>;
+    return (
+      <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
+        {ui(isAdmin ? "screen.8aa9c9a7dc4c02" : "account.trafficRestricted")}
+      </p>
+    );
   }
 
   async function sendToRepeater() {
@@ -274,11 +280,13 @@ export function FindingReproductionPanel({ finding, contextTask }: { finding: Fi
   const overviewSections = ["概述", "影响与危害", "受影响范围"]
     .map((heading) => ({ heading, content: reportSection(finding.report ?? "", [heading]) }))
     .filter((item) => item.content);
+  const isAdmin = useIsAdmin();
   const outcome = reportSection(finding.report ?? "", ["最终结果"]);
   const rootCause = reportSection(finding.report ?? "", ["根因分析"]);
   const remediation = reportSection(finding.report ?? "", ["修复建议"]);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let active = true;
     api
       .findingTraffic(finding.id, contextTask)
@@ -291,7 +299,7 @@ export function FindingReproductionPanel({ finding, contextTask }: { finding: Fi
     return () => {
       active = false;
     };
-  }, [contextTask, finding.id]);
+  }, [contextTask, finding.id, isAdmin]);
 
   return (
     <Card>

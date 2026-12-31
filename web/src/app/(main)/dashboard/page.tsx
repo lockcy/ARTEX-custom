@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
 
+import { AdminOnly, useIsAdmin } from "@/components/account-provider";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -167,6 +168,7 @@ function SectionTitle({
 
 export default function DashboardPage() {
   const { t: translate } = useLiveTranslation();
+  const isAdmin = useIsAdmin();
   const dailyTrendConfig = {
     input: { label: translate("overview.input"), color: "hsl(217 91% 60%)" },
     output: { label: translate("overview.output"), color: "hsl(263 70% 60%)" },
@@ -204,6 +206,7 @@ export default function DashboardPage() {
   const [activeRetests, setActiveRetests] = React.useState<ActiveFindingRetest[]>([]);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let alive = true;
     const load = async () => {
       try {
@@ -219,9 +222,10 @@ export default function DashboardPage() {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [isAdmin]);
 
   React.useEffect(() => {
+    if (!isAdmin) return;
     let alive = true;
     let loading = false;
     const load = async (progressive: boolean) => {
@@ -262,7 +266,7 @@ export default function DashboardPage() {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [isAdmin]);
 
   // The task list is the most expensive dashboard source. Poll it independently
   // so a large history cannot hold back every other dashboard panel.
@@ -312,8 +316,8 @@ export default function DashboardPage() {
         const [findings, stats, settings, pending, activity, tokens, conversationTokens, retests] = await Promise.all([
           api.findings(),
           api.stats(),
-          api.settings(),
-          api.interceptPending(),
+          isAdmin ? api.settings() : null,
+          isAdmin ? api.interceptPending() : [],
           api.activity(undefined, { limit: 30 }),
           api.tokenStats(),
           api.conversationTokens(),
@@ -340,7 +344,7 @@ export default function DashboardPage() {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [isAdmin]);
 
   // slow poll: traffic, assets, system-static (every 15s)
   React.useEffect(() => {
@@ -348,17 +352,17 @@ export default function DashboardPage() {
     const load = async () => {
       try {
         const [traf, counts, agentList, mcpList, skillList, toolList, profileList, usage] = await Promise.all([
-          api.traffic(0, 50),
+          isAdmin ? api.traffic(0, 50) : null,
           api.assetCounts(),
-          api.agents(),
-          api.mcpServers(),
-          api.skills(),
-          api.tools(),
-          api.llmProfiles(),
+          isAdmin ? api.agents() : [],
+          isAdmin ? api.mcpServers() : [],
+          isAdmin ? api.skills() : [],
+          isAdmin ? api.tools() : [],
+          isAdmin ? api.llmProfiles() : [],
           api.usageStats(365),
         ]);
         if (!alive) return;
-        setTraffic(traf.exchanges ?? []);
+        setTraffic(traf?.exchanges ?? []);
         setAssetCounts(counts ?? {});
         setAgents(agentList);
         setMcpServers(mcpList);
@@ -376,7 +380,7 @@ export default function DashboardPage() {
       alive = false;
       clearInterval(t);
     };
-  }, []);
+  }, [isAdmin]);
 
   // ── derived ───────────────────────────────────────────────────────────────
 
@@ -630,7 +634,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Row 1: 5 stat cards ── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className={cn("grid grid-cols-2 gap-3", isAdmin ? "sm:grid-cols-3 lg:grid-cols-5" : "lg:grid-cols-4")}>
         {/* 活跃任务 */}
         <Card className="gap-1">
           <CardHeader className="pb-0">
@@ -703,25 +707,27 @@ export default function DashboardPage() {
         </Card>
 
         {/* 流量交互 */}
-        <Card className="gap-1">
-          <CardHeader className="pb-0">
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <ActivityIcon className="size-3" />
-              {translate("overview.trafficExchanges")}
-            </div>
-            <div className="text-2xl font-semibold tabular-nums">{traffic.length}</div>
-          </CardHeader>
-          <CardContent className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-            {settings?.traffic_capture ? (
-              <>
-                <LiveDot />
-                <span>{translate("overview.recording")}</span>
-              </>
-            ) : (
-              <span>{translate("overview.captureDisabled")}</span>
-            )}
-          </CardContent>
-        </Card>
+        <AdminOnly>
+          <Card className="gap-1">
+            <CardHeader className="pb-0">
+              <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <ActivityIcon className="size-3" />
+                {translate("overview.trafficExchanges")}
+              </div>
+              <div className="text-2xl font-semibold tabular-nums">{traffic.length}</div>
+            </CardHeader>
+            <CardContent className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              {settings?.traffic_capture ? (
+                <>
+                  <LiveDot />
+                  <span>{translate("overview.recording")}</span>
+                </>
+              ) : (
+                <span>{translate("overview.captureDisabled")}</span>
+              )}
+            </CardContent>
+          </Card>
+        </AdminOnly>
 
         {/* LLM 用量 */}
         <Card className="gap-1">
@@ -1234,7 +1240,7 @@ export default function DashboardPage() {
       </Card>
 
       {/* ── Row 5: 资产分布 | 流量状态码 | 拦截 & 待审批 ── */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className={cn("grid grid-cols-1 gap-3", isAdmin && "lg:grid-cols-3")}>
         {/* 资产分布 */}
         <Card className="p-4">
           <SectionTitle icon={NetworkIcon} sub={translate("overview.byType")}>
@@ -1268,139 +1274,143 @@ export default function DashboardPage() {
         </Card>
 
         {/* 流量状态码 */}
-        <Card className="p-4">
-          <SectionTitle icon={ActivityIcon} sub={translate("overview.requestCount", { count: traffic.length })}>
-            {translate("overview.trafficStatusCodes")}
-          </SectionTitle>
+        <AdminOnly>
+          <Card className="p-4">
+            <SectionTitle icon={ActivityIcon} sub={translate("overview.requestCount", { count: traffic.length })}>
+              {translate("overview.trafficStatusCodes")}
+            </SectionTitle>
 
-          {/* bar chart */}
-          {trafficByCodes.length === 0 ? (
-            <div className="py-6 text-center text-xs text-muted-foreground">{translate("overview.emptyTraffic")}</div>
-          ) : (
-            <>
-              <div className="mb-3 flex items-end gap-2" style={{ height: 52 }}>
-                {trafficByCodes.map(({ code, n }) => (
-                  <div key={code} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="text-[9px] tabular-nums text-muted-foreground">{n}</span>
-                    <div
-                      className={cn("w-full min-h-1 rounded-sm", statusBg(code), "opacity-80")}
-                      style={{ height: Math.max(4, (n / trafficMax) * 36) }}
-                    />
-                    <span className={cn("text-[9px] font-mono", statusColor(code))}>{code}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-t pt-2.5">
-                <div className="mb-1.5 text-[10px] text-muted-foreground">{translate("overview.recentRequests")}</div>
-                <div className="flex flex-col gap-1.5">
-                  {recentTraffic.map((e) => (
-                    <div key={e.id} className="flex items-center gap-1.5 text-[10px]">
-                      <span
-                        className={cn(
-                          "shrink-0 rounded border px-1 py-0 font-mono text-[9px]",
-                          e.method === "GET"
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                            : "border-blue-500/30 bg-blue-500/10 text-blue-400",
-                        )}
-                      >
-                        {e.method}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                        {e.host}
-                        {e.url.replace(/^https?:\/\/[^/]+/, "").substring(0, 30)}
-                      </span>
-                      <span className={cn("shrink-0 font-mono text-[9px]", statusColor(e.status))}>{e.status}</span>
+            {/* bar chart */}
+            {trafficByCodes.length === 0 ? (
+              <div className="py-6 text-center text-xs text-muted-foreground">{translate("overview.emptyTraffic")}</div>
+            ) : (
+              <>
+                <div className="mb-3 flex items-end gap-2" style={{ height: 52 }}>
+                  {trafficByCodes.map(({ code, n }) => (
+                    <div key={code} className="flex flex-1 flex-col items-center gap-1">
+                      <span className="text-[9px] tabular-nums text-muted-foreground">{n}</span>
+                      <div
+                        className={cn("w-full min-h-1 rounded-sm", statusBg(code), "opacity-80")}
+                        style={{ height: Math.max(4, (n / trafficMax) * 36) }}
+                      />
+                      <span className={cn("text-[9px] font-mono", statusColor(code))}>{code}</span>
                     </div>
                   ))}
                 </div>
-              </div>
-            </>
-          )}
-        </Card>
+
+                <div className="border-t pt-2.5">
+                  <div className="mb-1.5 text-[10px] text-muted-foreground">{translate("overview.recentRequests")}</div>
+                  <div className="flex flex-col gap-1.5">
+                    {recentTraffic.map((e) => (
+                      <div key={e.id} className="flex items-center gap-1.5 text-[10px]">
+                        <span
+                          className={cn(
+                            "shrink-0 rounded border px-1 py-0 font-mono text-[9px]",
+                            e.method === "GET"
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                              : "border-blue-500/30 bg-blue-500/10 text-blue-400",
+                          )}
+                        >
+                          {e.method}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                          {e.host}
+                          {e.url.replace(/^https?:\/\/[^/]+/, "").substring(0, 30)}
+                        </span>
+                        <span className={cn("shrink-0 font-mono text-[9px]", statusColor(e.status))}>{e.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </Card>
+        </AdminOnly>
 
         {/* 系统状态 & 待审批 */}
-        <Card className="p-4">
-          <SectionTitle icon={ShieldCheckIcon}>{translate("overview.systemStatus")}</SectionTitle>
+        <AdminOnly>
+          <Card className="p-4">
+            <SectionTitle icon={ShieldCheckIcon}>{translate("overview.systemStatus")}</SectionTitle>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
-              <div className="text-[10px] text-muted-foreground">{translate("overview.llmProfiles")}</div>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "text-[10px]",
-                  stats?.llm_configured
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                    : "border-red-500/30 bg-red-500/10 text-red-400",
-                )}
-              >
-                {stats?.llm_configured ? translate("overview.configured") : translate("overview.notConfigured")}
-              </Badge>
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
-              <div className="text-[10px] text-muted-foreground">{translate("overview.trafficCapture")}</div>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "text-[10px]",
-                  settings?.traffic_capture
-                    ? "border-violet-500/30 bg-violet-500/10 text-violet-400"
-                    : "text-muted-foreground",
-                )}
-              >
-                {settings?.traffic_capture ? translate("overview.enabled") : translate("overview.disabled")}
-              </Badge>
-            </div>
-
-            {activeProfile && (
+            <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
-                <div className="text-[10px] text-muted-foreground">{translate("overview.activeModel")}</div>
-                <span className="font-mono text-[10px]">{activeProfile.model}</span>
+                <div className="text-[10px] text-muted-foreground">{translate("overview.llmProfiles")}</div>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "text-[10px]",
+                    stats?.llm_configured
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                      : "border-red-500/30 bg-red-500/10 text-red-400",
+                  )}
+                >
+                  {stats?.llm_configured ? translate("overview.configured") : translate("overview.notConfigured")}
+                </Badge>
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
+                <div className="text-[10px] text-muted-foreground">{translate("overview.trafficCapture")}</div>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "text-[10px]",
+                    settings?.traffic_capture
+                      ? "border-violet-500/30 bg-violet-500/10 text-violet-400"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {settings?.traffic_capture ? translate("overview.enabled") : translate("overview.disabled")}
+                </Badge>
+              </div>
+
+              {activeProfile && (
+                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
+                  <div className="text-[10px] text-muted-foreground">{translate("overview.activeModel")}</div>
+                  <span className="font-mono text-[10px]">{activeProfile.model}</span>
+                </div>
+              )}
+            </div>
+
+            {/* pending approvals */}
+            {pendingCount > 0 && (
+              <div className="mt-3">
+                <div className="mb-1.5 text-[10px] font-medium text-amber-400">
+                  {translate("overview.pendingApprovals", { count: pendingCount })}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {pending.slice(0, 3).map((p) => (
+                    <Link
+                      key={p.id}
+                      href="/system/intercept/approvals"
+                      className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 px-2.5 py-2 hover:bg-amber-500/10"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-medium">{p.tool_name}</div>
+                        <div className="text-[9px] text-muted-foreground">{p.agent_name}</div>
+                      </div>
+                      <ArrowUpRightIcon className="size-3 shrink-0 text-amber-400" />
+                    </Link>
+                  ))}
+                  {pendingCount > 3 && (
+                    <Link
+                      href="/system/intercept/approvals"
+                      className="text-center text-[10px] text-muted-foreground hover:text-foreground"
+                    >
+                      {translate("overview.moreApprovals", { count: pendingCount - 3 })}
+                    </Link>
+                  )}
+                </div>
               </div>
             )}
-          </div>
 
-          {/* pending approvals */}
-          {pendingCount > 0 && (
-            <div className="mt-3">
-              <div className="mb-1.5 text-[10px] font-medium text-amber-400">
-                {translate("overview.pendingApprovals", { count: pendingCount })}
+            {pendingCount === 0 && (
+              <div className="mt-3 rounded-lg border bg-muted/10 px-3 py-3 text-center text-[10px] text-muted-foreground">
+                <ShieldCheckIcon className="mx-auto mb-1 size-4 text-emerald-500/50" />
+                {translate("overview.noPendingApprovals")}
               </div>
-              <div className="flex flex-col gap-1.5">
-                {pending.slice(0, 3).map((p) => (
-                  <Link
-                    key={p.id}
-                    href="/system/intercept/approvals"
-                    className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 px-2.5 py-2 hover:bg-amber-500/10"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-medium">{p.tool_name}</div>
-                      <div className="text-[9px] text-muted-foreground">{p.agent_name}</div>
-                    </div>
-                    <ArrowUpRightIcon className="size-3 shrink-0 text-amber-400" />
-                  </Link>
-                ))}
-                {pendingCount > 3 && (
-                  <Link
-                    href="/system/intercept/approvals"
-                    className="text-center text-[10px] text-muted-foreground hover:text-foreground"
-                  >
-                    {translate("overview.moreApprovals", { count: pendingCount - 3 })}
-                  </Link>
-                )}
-              </div>
-            </div>
-          )}
-
-          {pendingCount === 0 && (
-            <div className="mt-3 rounded-lg border bg-muted/10 px-3 py-3 text-center text-[10px] text-muted-foreground">
-              <ShieldCheckIcon className="mx-auto mb-1 size-4 text-emerald-500/50" />
-              {translate("overview.noPendingApprovals")}
-            </div>
-          )}
-        </Card>
+            )}
+          </Card>
+        </AdminOnly>
       </div>
     </div>
   );

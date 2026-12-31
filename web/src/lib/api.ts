@@ -7,6 +7,9 @@ import type { ChatMention } from "@/lib/chat-mentions";
 import { MOCK } from "@/lib/mock/enabled";
 import { mockHandle, mockTaskFileURL } from "@/lib/mock/handler";
 import type {
+  Account,
+  AccountAuditEntry,
+  AccountRole,
   ActiveFindingRetest,
   Activity,
   Agent,
@@ -132,6 +135,7 @@ import type {
   UsageStats,
   WorkspaceFile,
   WorkspaceListing,
+  UserAccount,
 } from "@/lib/types";
 
 /**
@@ -276,7 +280,9 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Keep the status-based fallback for empty or non-JSON error responses.
     }
-    if (r.status === 401 && typeof window !== "undefined") {
+    // A mistyped password is an answer to this form, not an expired session.
+    const wrongPassword = code === "invalid_credentials" || code === "current_password_incorrect";
+    if (r.status === 401 && !wrongPassword && typeof window !== "undefined") {
       localStorage.removeItem("artex_token");
       document.cookie = "artex_token=; path=/; max-age=0";
       window.location.href = "/login";
@@ -480,7 +486,24 @@ export const api = {
   login: (username: string, password: string) => post<{ token: string }>("/auth/login", { username, password }),
   initPassword: (password: string) => post<{ token: string }>("/auth/init", { password }),
   changePassword: (oldPassword: string, newPassword: string) =>
-    post<{ ok: boolean }>("/auth/change-password", { old_password: oldPassword, new_password: newPassword }),
+    post<{ ok: boolean; token: string; account: Account }>("/auth/change-password", {
+      old_password: oldPassword,
+      new_password: newPassword,
+    }),
+  me: () => get<Account>("/auth/me"),
+  users: () => get<{ builtin: string; users: UserAccount[] }>("/users"),
+  createUser: (body: { username: string; role: AccountRole; password: string }) => post<UserAccount>("/users", body),
+  updateUser: (id: number, body: { role?: AccountRole; disabled?: boolean }) =>
+    http<UserAccount>(`/users/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  resetUserPassword: (id: number, password: string) => post<UserAccount>(`/users/${id}/password`, { password }),
+  deleteUser: (id: number) => http<void>(`/users/${id}`, { method: "DELETE" }),
+  accountAudit: (query: { username?: string; before?: number; limit?: number }) => {
+    const params = new URLSearchParams();
+    if (query.username) params.set("username", query.username);
+    if (query.before) params.set("before", String(query.before));
+    if (query.limit) params.set("limit", String(query.limit));
+    return get<{ entries: AccountAuditEntry[]; has_more: boolean }>(`/account-audit?${params}`);
+  },
 
   // ---- tasks ----
   tasks: () =>

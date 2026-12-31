@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AdminOnly } from "@/components/account-provider";
 import { AssetDslSearch } from "@/components/asset-dsl-search";
 import { IntelligencePanel } from "@/components/intelligence-panel";
 import { ScopeTextEditor } from "@/components/scope-text-editor";
@@ -394,27 +395,31 @@ function AssetsContent() {
             {ui("screen.76e547a8fa5463")}
             <span className="tabular-nums">{totalAssets}</span> {ui("screen.a5670ed30b06da")}
           </span>
-          {tab !== "company" ? (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={selected.size !== 1}
-              title={ui("screen.22f9f277d1232f")}
-              onClick={() => setIntelligenceAsset(Array.from(selected)[0])}
-            >
-              {ui("screen.66f5c497a338d1")}
-            </Button>
-          ) : null}
-          {selected.size > 0 && (
-            <Button variant="destructive" size="sm" onClick={() => openDelete(Array.from(selected) as number[])}>
-              <Trash2Icon className="size-3.5" /> {ui("screen.4f879b6a4b1d4e")}
-              {selected.size})
-            </Button>
-          )}
+          <AdminOnly>
+            {tab !== "company" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={selected.size !== 1}
+                title={ui("screen.22f9f277d1232f")}
+                onClick={() => setIntelligenceAsset(Array.from(selected)[0])}
+              >
+                {ui("screen.66f5c497a338d1")}
+              </Button>
+            ) : null}
+            {selected.size > 0 && (
+              <Button variant="destructive" size="sm" onClick={() => openDelete(Array.from(selected) as number[])}>
+                <Trash2Icon className="size-3.5" /> {ui("screen.4f879b6a4b1d4e")}
+                {selected.size})
+              </Button>
+            )}
+          </AdminOnly>
           <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
             <RefreshCwIcon className={cn("size-4", loading && "animate-spin")} /> {ui("screen.aee88743413144")}
           </Button>
-          <CompanyDialog onSaved={refresh} />
+          <AdminOnly>
+            <CompanyDialog onSaved={refresh} />
+          </AdminOnly>
         </div>
       </div>
 
@@ -469,20 +474,22 @@ function AssetsContent() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          <EditScopeDialog company={c} onSaved={refresh} />
-                          <AppendScopeDialog company={c} onSaved={refresh} />
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => {
-                              setCompanyDeleteTarget(c);
-                              setCompanyDeleteAssets(false);
-                            }}
-                            aria-label={ui("screen.c36a45833ff362", { v0: c.name })}
-                          >
-                            <Trash2Icon className="size-3.5" />
-                          </Button>
+                          <AdminOnly>
+                            <EditScopeDialog company={c} onSaved={refresh} />
+                            <AppendScopeDialog company={c} onSaved={refresh} />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-7 text-muted-foreground hover:text-destructive"
+                              onClick={() => {
+                                setCompanyDeleteTarget(c);
+                                setCompanyDeleteAssets(false);
+                              }}
+                              aria-label={ui("screen.c36a45833ff362", { v0: c.name })}
+                            >
+                              <Trash2Icon className="size-3.5" />
+                            </Button>
+                          </AdminOnly>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -572,7 +579,9 @@ function AssetsContent() {
             {slice(tabData("root_domain")).map((a) => (
               <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
                 <TableCell className="w-8 pr-0">
-                  <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  <AdminOnly>
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </AdminOnly>
                 </TableCell>
                 <TableCell className="font-mono text-xs font-medium">{a.domain}</TableCell>
                 <TableCell className="text-xs">{a.icp || "—"}</TableCell>
@@ -582,15 +591,17 @@ function AssetsContent() {
                   )}
                 </TableCell>
                 <TableCell className="w-8 pl-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => openDelete([a.id])}
-                    aria-label={ui("screen.2bf7036e5e76dc", { v0: a.domain || a.id })}
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </Button>
+                  <AdminOnly>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={ui("screen.2bf7036e5e76dc", { v0: a.domain || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </AdminOnly>
                 </TableCell>
               </TableRow>
             ))}
@@ -615,7 +626,9 @@ function AssetsContent() {
             {slice(tabData("ip")).map((a) => (
               <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
                 <TableCell className="w-8 pr-0">
-                  <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  <AdminOnly>
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </AdminOnly>
                 </TableCell>
                 <TableCell className="font-mono text-xs font-medium">{a.ip}</TableCell>
                 <TableCell className="font-mono text-xs">{a.c_segment || "—"}</TableCell>
@@ -629,15 +642,17 @@ function AssetsContent() {
                   />
                 </TableCell>
                 <TableCell className="w-8 pl-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => openDelete([a.id])}
-                    aria-label={ui("screen.2bf7036e5e76dc", { v0: a.ip || a.id })}
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </Button>
+                  <AdminOnly>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={ui("screen.2bf7036e5e76dc", { v0: a.ip || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </AdminOnly>
                 </TableCell>
               </TableRow>
             ))}
@@ -669,7 +684,9 @@ function AssetsContent() {
             {slice(tabData("subdomain")).map((a) => (
               <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
                 <TableCell className="w-8 pr-0">
-                  <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  <AdminOnly>
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </AdminOnly>
                 </TableCell>
                 <TableCell className="font-mono text-xs font-medium">{a.domain}</TableCell>
                 <TableCell className="font-mono text-xs">{a.root_domain || "—"}</TableCell>
@@ -678,15 +695,17 @@ function AssetsContent() {
                   {(Array.isArray(a.record_value) ? a.record_value.join(", ") : a.record_value) || "—"}
                 </TableCell>
                 <TableCell className="w-8 pl-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => openDelete([a.id])}
-                    aria-label={ui("screen.2bf7036e5e76dc", { v0: a.domain || a.id })}
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </Button>
+                  <AdminOnly>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={ui("screen.2bf7036e5e76dc", { v0: a.domain || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </AdminOnly>
                 </TableCell>
               </TableRow>
             ))}
@@ -718,22 +737,26 @@ function AssetsContent() {
             {slice(tabData("app")).map((a) => (
               <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
                 <TableCell className="w-8 pr-0">
-                  <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  <AdminOnly>
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </AdminOnly>
                 </TableCell>
                 <TableCell className="text-xs font-medium">{a.app_name || "—"}</TableCell>
                 <TableCell className="font-mono text-xs">{a.bundle_id || "—"}</TableCell>
                 <TableCell className="text-xs">{a.category || "—"}</TableCell>
                 <TableCell className="text-xs">{a.app_icp || "—"}</TableCell>
                 <TableCell className="w-8 pl-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => openDelete([a.id])}
-                    aria-label={ui("screen.2bf7036e5e76dc", { v0: a.app_name || a.id })}
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </Button>
+                  <AdminOnly>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={ui("screen.2bf7036e5e76dc", { v0: a.app_name || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </AdminOnly>
                 </TableCell>
               </TableRow>
             ))}
@@ -787,7 +810,9 @@ function AssetsContent() {
               return (
                 <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
                   <TableCell className="w-8 pr-0">
-                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                    <AdminOnly>
+                      <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                    </AdminOnly>
                   </TableCell>
                   <TableCell className="text-xs">
                     <Badge variant={isHttp ? "default" : "secondary"} className="font-mono text-[10px]">
@@ -831,15 +856,17 @@ function AssetsContent() {
                     )}
                   </TableCell>
                   <TableCell className="w-8 pl-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 text-muted-foreground hover:text-destructive"
-                      onClick={() => openDelete([a.id])}
-                      aria-label={ui("screen.2bf7036e5e76dc", { v0: a.url || a.id })}
-                    >
-                      <Trash2Icon className="size-3.5" />
-                    </Button>
+                    <AdminOnly>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => openDelete([a.id])}
+                        aria-label={ui("screen.2bf7036e5e76dc", { v0: a.url || a.id })}
+                      >
+                        <Trash2Icon className="size-3.5" />
+                      </Button>
+                    </AdminOnly>
                   </TableCell>
                 </TableRow>
               );
@@ -865,7 +892,9 @@ function AssetsContent() {
             {slice(tabData("endpoint")).map((a) => (
               <TableRow key={a.id} className={selected.has(a.id) ? "bg-muted/40" : undefined}>
                 <TableCell className="w-8 pr-0">
-                  <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  <AdminOnly>
+                    <Checkbox checked={selected.has(a.id)} onCheckedChange={() => toggleSelect(a.id)} />
+                  </AdminOnly>
                 </TableCell>
                 <TableCell className="w-16">
                   <MethodBadge method={a.method || ""} />
@@ -883,15 +912,17 @@ function AssetsContent() {
                   />
                 </TableCell>
                 <TableCell className="w-8 pl-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => openDelete([a.id])}
-                    aria-label={ui("screen.2bf7036e5e76dc", { v0: a.url || a.id })}
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </Button>
+                  <AdminOnly>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => openDelete([a.id])}
+                      aria-label={ui("screen.2bf7036e5e76dc", { v0: a.url || a.id })}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </AdminOnly>
                 </TableCell>
               </TableRow>
             ))}
@@ -1023,10 +1054,12 @@ function AssetCard({
               {cols.map((c, i) =>
                 c === "" && i === 0 && onToggleAll ? (
                   <TableHead key={i} className="w-8 pr-0">
-                    <Checkbox
-                      checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                      onCheckedChange={() => onToggleAll(pageIds)}
-                    />
+                    <AdminOnly>
+                      <Checkbox
+                        checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                        onCheckedChange={() => onToggleAll(pageIds)}
+                      />
+                    </AdminOnly>
                   </TableHead>
                 ) : (
                   <TableHead key={c + i}>{c}</TableHead>
