@@ -1257,7 +1257,9 @@ func (e *Engine) runIntent(ctx context.Context, t *Task, name string, worker *ag
 	emit := func(r db.Activity) {
 		e.emitActivity(t, r)
 	}
-	ectx := e.clockCtx(e.execContextFor(ctx, t.ID), t, false) // cancellable by Pause; 带任务 deadline
+	life := e.execContextFor(ctx, t.ID)
+	// py_exec 的解释器跟随任务而不是单条意图：暂停、删除、停机时一起结束。
+	ectx := agent.WithTaskLifetime(e.clockCtx(life, t, false), life) // cancellable by Pause; 带任务 deadline
 	if ectx.Err() != nil || e.IsDeleting(t.ID) {
 		if err := transitionIntentState(t.Store, intent.ID, "running", "open"); err != nil {
 			log.Printf("[worker %s] task %s 意图 #%d 领取后回退失败: %v", name, t.ID, intent.ID, err)

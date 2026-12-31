@@ -67,6 +67,12 @@ func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
 		}
 		_ = json.Unmarshal(ev.Input, &in)
 		cmd = in.Command
+	case "py_exec":
+		var in struct {
+			Code string `json:"code"`
+		}
+		_ = json.Unmarshal(ev.Input, &in)
+		cmd = in.Code
 	case "shell_send":
 		var in struct {
 			Text string `json:"text"`
@@ -146,7 +152,7 @@ var reBlocked = regexp.MustCompile(`(?i)\b(403|forbidden|waf|blocked|rate.?limit
 // results into blocked / error / ok so the planner can change strategy instead
 // of giving up at a WAF.
 func (g *Guard) postToolUse(_ context.Context, ev hook.Event) hook.Result {
-	if ev.ToolName != "Bash" {
+	if ev.ToolName != "Bash" && ev.ToolName != "py_exec" {
 		return hook.Result{}
 	}
 	class := "ok"

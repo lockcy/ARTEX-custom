@@ -1,0 +1,329 @@
+package agent
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/artex/wire"
+	actool "github.com/Autumn-27/norma/tool"
+)
+
+type agentWAFServer struct {
+	ln       net.Listener
+	addr     string
+	keyword  string
+	mu       sync.Mutex
+	received [][]byte
+	wg       sync.WaitGroup
+}
+
+func startAgentWAFServer(t *testing.T, keyword string) *agentWAFServer {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &agentWAFServer{ln: ln, addr: ln.Addr().String(), keyword: keyword}
+	acceptDone := make(chan struct{})
+	go func() {
+		defer close(acceptDone)
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			s.wg.Add(1)
+			go func() {
+				defer s.wg.Done()
+				defer conn.Close()
+				data := readSent(conn)
+				if len(data) == 0 {
+					return
+				}
+				s.mu.Lock()
+				s.received = append(s.received, append([]byte(nil), data...))
+				s.mu.Unlock()
+				body := data
+				if idx := bytes.Index(data, []byte("\r\n\r\n")); idx >= 0 {
+					body = data[idx+4:]
+				}
+				if bytes.Contains(body, []byte(s.keyword)) {
+					_, _ = io.WriteString(conn, "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 11\r\nConnection: close\r\n\r\nWAF blocked")
+					return
+				}
+				_, _ = io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 11\r\nConnection: close\r\n\r\nbaseline-ok")
+			}()
+		}
+	}()
+	t.Cleanup(func() {
+		_ = ln.Close()
+		<-acceptDone
+		s.wg.Wait()
+	})
+	return s
+}
+
+func (s *agentWAFServer) count() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.received)
+}
+
+func TestRawHTTPWAFDifferentialRefusesOutOfScopeTarget(t *testing.T) {
+	t.Parallel()
+	rec := &fakeWireRecorder{}
+	ctx := wireTestContext("77", []string{"127.0.0.1/32"}, rec)
+	input, _ := json.Marshal(map[string]any{
+		"waf_differential": map[string]any{
+			"benign_baseline": map[string]any{
+				"method": "POST", "url": "http://10.99.99.99:8080/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=hello",
+			},
+			"blocked_probe": map[string]any{
+				"method": "POST", "url": "http://10.99.99.99:8080/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=UNION+SELECT",
+			},
+		},
+	})
+	res, err := NewToolSet(nil, "worker").rawHTTPTool().Call(ctx, input, &actool.ToolContext{})
+	if err != nil {
+		t.Fatalf("unexpected Go error: %v", err)
+	}
+	if !res.IsError || !strings.Contains(res.Flatten(), "RawHTTP blocked") || !strings.Contains(res.Flatten(), "egress policy") {
+		t.Fatalf("out-of-scope result = isError=%v %q", res.IsError, res.Flatten())
+	}
+	if len(rec.exchanges) != 0 {
+		t.Fatalf("out-of-scope requests recorded: %d", len(rec.exchanges))
+	}
+}
+
+func TestRawHTTPWAFDifferentialRejectsDifferentAuthoritiesBeforeSending(t *testing.T) {
+	t.Parallel()
+	srvA := startAgentWAFServer(t, "UNION+SELECT")
+	srvB := startAgentWAFServer(t, "UNION+SELECT")
+	rec := &fakeWireRecorder{}
+	ctx := wireTestContext("77", []string{"127.0.0.1/32"}, rec)
+	input, _ := json.Marshal(map[string]any{
+		"waf_differential": map[string]any{
+			"benign_baseline": map[string]any{
+				"method": "POST", "url": "http://" + srvA.addr + "/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=hello",
+			},
+			"blocked_probe": map[string]any{
+				"method": "POST", "url": "http://" + srvB.addr + "/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=UNION+SELECT",
+			},
+		},
+	})
+	res, err := NewToolSet(nil, "worker").rawHTTPTool().Call(ctx, input, &actool.ToolContext{})
+	if err != nil {
+		t.Fatalf("unexpected Go error: %v", err)
+	}
+	if !res.IsError || !strings.Contains(res.Flatten(), "same scheme://host:port") {
+		t.Fatalf("mismatched authority result = isError=%v %q", res.IsError, res.Flatten())
+	}
+	if srvA.count() != 0 || srvB.count() != 0 || len(rec.exchanges) != 0 {
+		t.Fatalf("mismatched authority sent requests: A=%d B=%d recorded=%d", srvA.count(), srvB.count(), len(rec.exchanges))
+	}
+}
+
+func TestRawHTTPWAFDifferentialRejectsNestedCalibrationModes(t *testing.T) {
+	t.Parallel()
+	rec := &fakeWireRecorder{}
+	ctx := wireTestContext("77", []string{"127.0.0.1/32"}, rec)
+	input, _ := json.Marshal(map[string]any{
+		"waf_differential": map[string]any{
+			"benign_baseline": map[string]any{
+				"method": "GET", "url": "http://127.0.0.1:1/base",
+				"requests": []map[string]any{{"method": "GET", "url": "http://127.0.0.1:1/nested"}},
+			},
+			"blocked_probe": map[string]any{"method": "GET", "url": "http://127.0.0.1:1/search"},
+		},
+	})
+	res, err := NewToolSet(nil, "worker").rawHTTPTool().Call(ctx, input, &actool.ToolContext{})
+	if err != nil {
+		t.Fatalf("unexpected Go error: %v", err)
+	}
+	if !res.IsError || !strings.Contains(res.Flatten(), "leaf requests") || len(rec.exchanges) != 0 {
+		t.Fatalf("nested calibration result = isError=%v %q rec=%d", res.IsError, res.Flatten(), len(rec.exchanges))
+	}
+}
+
+func TestWAFDifferentialSchemaAndWorkerGuidance(t *testing.T) {
+	t.Parallel()
+	schema := wafDifferentialSchema()
+	props, _ := schema["properties"].(map[string]any)
+	if _, ok := props["benign_baseline"]; !ok {
+		t.Fatal("waf schema missing benign_baseline")
+	}
+	if _, ok := props["blocked_probe"]; !ok {
+		t.Fatal("waf schema missing blocked_probe")
+	}
+	for _, part := range []string{"benign_baseline", "blocked_probe"} {
+		partProps, _ := props[part].(map[string]any)["properties"].(map[string]any)
+		if _, ok := partProps["raw_wire"]; ok {
+			t.Fatalf("%s schema must omit raw_wire", part)
+		}
+	}
+	variants, _ := props["variants"].(map[string]any)
+	items, _ := variants["items"].(map[string]any)
+	enum, _ := items["enum"].([]any)
+	if len(enum) != len(wire.DefaultWAFVariants) || len(enum) > wire.MaxWAFVariants {
+		t.Fatalf("variant enum = %v (default count %d)", enum, len(wire.DefaultWAFVariants))
+	}
+	block := workerTrafficBlock(true)
+	if !strings.Contains(block, "waf_differential") || !strings.Contains(block, "403/406") || !strings.Contains(block, "curl") {
+		t.Fatalf("worker traffic block missing WAF guidance: %q", block)
+	}
+	if workerTrafficBlock(false) != "" {
+		t.Fatal("worker traffic block must stay empty when recording is off")
+	}
+}
+
+type failingWAFRecorder struct {
+	fakeWireRecorder
+	mu     sync.Mutex
+	calls  int
+	failAt int
+}
+
+func (f *failingWAFRecorder) RecordWireExchange(traffic.WireExchange) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	if f.calls == f.failAt {
+		return "", errors.New("disk full")
+	}
+	return fmt.Sprintf("1700000000-%04d", f.calls), nil
+}
+
+func TestRawHTTPWAFDifferentialRecordsAllExchangesAndReportsBypass(t *testing.T) {
+	t.Parallel()
+	srv := startAgentWAFServer(t, "UNION+SELECT")
+	rec := &fakeWireRecorder{}
+	ctx := wireTestContext("77", []string{"127.0.0.1/32"}, rec)
+	input, _ := json.Marshal(map[string]any{
+		"waf_differential": map[string]any{
+			"benign_baseline": map[string]any{
+				"method": "POST", "url": "http://" + srv.addr + "/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=hello&x=1",
+			},
+			"blocked_probe": map[string]any{
+				"method": "POST", "url": "http://" + srv.addr + "/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=UNION+SELECT&x=1",
+			},
+			"variants": []string{wire.WAFCharsetIBM037, wire.WAFChunkedSplit, wire.WAFChunkedExtensions},
+		},
+	})
+	res, err := NewToolSet(nil, "worker").rawHTTPTool().Call(ctx, input, &actool.ToolContext{})
+	if err != nil {
+		t.Fatalf("unexpected Go error: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("waf_differential failed: %s", res.Flatten())
+	}
+	var out struct {
+		Baseline struct {
+			Status     int    `json:"status"`
+			ExchangeID string `json:"exchange_id"`
+		} `json:"baseline"`
+		BlockedProbe struct {
+			Status     int    `json:"status"`
+			ExchangeID string `json:"exchange_id"`
+		} `json:"blocked_probe"`
+		Variants []struct {
+			Variant         string `json:"variant"`
+			Status          int    `json:"status"`
+			ExchangeID      string `json:"exchange_id"`
+			BypassCandidate bool   `json:"bypass_candidate"`
+		} `json:"variants"`
+		BypassCandidates []string `json:"bypass_candidates"`
+		ExchangeIDs      []string `json:"exchange_ids"`
+	}
+	if err := json.Unmarshal([]byte(res.Flatten()), &out); err != nil {
+		t.Fatalf("output JSON: %v %q", err, res.Flatten())
+	}
+	if out.Baseline.Status != 200 || out.Baseline.ExchangeID == "" ||
+		out.BlockedProbe.Status != 403 || out.BlockedProbe.ExchangeID == "" {
+		t.Fatalf("calibration output = %+v", out)
+	}
+	if len(out.Variants) != 3 || len(out.ExchangeIDs) != 5 || len(out.BypassCandidates) != 3 {
+		t.Fatalf("variants/exchanges/bypass = %+v", out)
+	}
+	for _, v := range out.Variants {
+		if v.Status != 200 || v.ExchangeID == "" || !v.BypassCandidate {
+			t.Fatalf("variant output = %+v", v)
+		}
+	}
+	if len(rec.exchanges) != 5 || srv.count() != 5 {
+		t.Fatalf("recorded=%d server=%d, want 5/5", len(rec.exchanges), srv.count())
+	}
+	seenIDs := map[string]bool{}
+	for _, id := range out.ExchangeIDs {
+		if id == "" || seenIDs[id] {
+			t.Fatalf("exchange_ids not unique: %v", out.ExchangeIDs)
+		}
+		seenIDs[id] = true
+	}
+	for _, ex := range rec.exchanges {
+		if ex.Source.OwnerID != "77" {
+			t.Fatalf("exchange task = %q, want 77", ex.Source.OwnerID)
+		}
+		if ex.URL != "http://"+srv.addr+"/search" {
+			t.Fatalf("exchange URL = %q", ex.URL)
+		}
+	}
+}
+
+func TestRawHTTPWAFDifferentialMarksRecordingFailure(t *testing.T) {
+	t.Parallel()
+	srv := startAgentWAFServer(t, "UNION+SELECT")
+	rec := &failingWAFRecorder{failAt: 2}
+	ctx := wireTestContext("77", []string{"127.0.0.1/32"}, rec)
+	input, _ := json.Marshal(map[string]any{
+		"waf_differential": map[string]any{
+			"benign_baseline": map[string]any{
+				"method": "POST", "url": "http://" + srv.addr + "/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=hello",
+			},
+			"blocked_probe": map[string]any{
+				"method": "POST", "url": "http://" + srv.addr + "/search",
+				"headers": []map[string]string{{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}},
+				"body":    "q=UNION+SELECT",
+			},
+			"variants": []string{wire.WAFChunkedSplit},
+		},
+	})
+	res, err := NewToolSet(nil, "worker").rawHTTPTool().Call(ctx, input, &actool.ToolContext{})
+	if err != nil {
+		t.Fatalf("unexpected Go error: %v", err)
+	}
+	if !res.IsError || !strings.Contains(res.Flatten(), "recording_errors") || !strings.Contains(res.Flatten(), "disk full") {
+		t.Fatalf("recording failure result = isError=%v %q", res.IsError, res.Flatten())
+	}
+	var out struct {
+		RecordingErrors []string `json:"recording_errors"`
+		ExchangeIDs     []string `json:"exchange_ids"`
+	}
+	if err := json.Unmarshal([]byte(res.Flatten()), &out); err != nil {
+		t.Fatalf("output JSON: %v %q", err, res.Flatten())
+	}
+	if len(out.RecordingErrors) != 1 || len(out.ExchangeIDs) != 2 {
+		t.Fatalf("recording output = %+v", out)
+	}
+}

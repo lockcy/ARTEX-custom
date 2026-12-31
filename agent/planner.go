@@ -201,7 +201,7 @@ func renderTriggers(ts *db.ExplorationStore, evs []TriggerEvent) string {
 		case "goal_edited":
 			b.WriteString(fmt.Sprintf("\n- 人修改了目标，由「%s」变为「%s」—— 请据新目标调整探索方向（原方向若已不适用请停派）。", ev.OldGoal, ev.NewGoal))
 		case "finding":
-			b.WriteString(fmt.Sprintf("\n- 意图 #%d（%s）的 worker 报告了一个 finding：%s", ev.IntentID, intentSummary(ts, ev.IntentID), ev.Detail))
+			b.WriteString(fmt.Sprintf("\n- 意图 #%d（%s）的 worker 报告了一个 finding：%s", ev.IntentID, intentSummary(ts, ev.IntentID), frameDerived("finding", ev.Detail)))
 		case "cancelled":
 			// 意图内容优先用删除时捕获的 Summary（真删除后节点已不存在，intentSummary 查不到）。
 			sm := ev.Summary
@@ -272,7 +272,7 @@ func workerOutput(ts *db.ExplorationStore, id int64) string {
 	if out == "" {
 		out = pick.Summary
 	}
-	return truncOutput(out, 800)
+	return frameDerived("worker_output", truncOutput(out, 800))
 }
 
 // truncOutput caps a worker-output blob so the trigger context doesn't bloat the
@@ -291,11 +291,11 @@ func truncOutput(s string, n int) string {
 // the exact same JSON graph_overview would return; deeper detail is still one
 // tool call away (node_detail / list_facts / …).
 func renderGraphOverview(data map[string]any) string {
-	b, err := json.Marshal(data)
+	b, err := marshalOverview(data)
 	if err != nil {
 		return "" // fall back to the model calling graph_overview itself
 	}
-	return "\n\n【本轮态势（graph_overview 预取，等同你调用该工具的返回；需要细节再按需调 node_detail/list_facts 等）】：\n" + string(b)
+	return "\n\n【本轮态势（graph_overview 预取，等同你调用该工具的返回；需要细节再按需调 node_detail/list_facts 等）】：\n" + b
 }
 
 // plannerDefaultTmpl is the built-in EDITABLE body (段 [A]) of the planner prompt,

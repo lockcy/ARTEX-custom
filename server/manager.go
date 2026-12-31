@@ -2152,6 +2152,7 @@ func (m *Manager) SetTaskStatusGuardedReason(id, status, reason string) (won boo
 	m.mu.Unlock()
 	if pgdb.IsTerminal(status) {
 		notifyTerminal = true
+		agent.ClosePyExecSessions(id)
 		if mgr := sandbox.Default(); mgr != nil && mgr.Enabled() {
 			mgr.RequestIdleStop(sandbox.Target{Scope: sandbox.ScopeTask, OwnerID: id})
 		}
@@ -2209,6 +2210,7 @@ func (m *Manager) SetTaskStatus(id, status string) error {
 	m.mu.Unlock()
 	if pgdb.IsTerminal(status) {
 		notifyTerminal = true
+		agent.ClosePyExecSessions(id)
 	}
 	if mgr := sandbox.Default(); mgr != nil && mgr.Enabled() {
 		target := sandbox.Target{Scope: sandbox.ScopeTask, OwnerID: id}
